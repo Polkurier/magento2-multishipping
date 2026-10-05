@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<!--
+ ~ Copyright (c) 2026 Polkurier.pl
+ ~ All Rights Reserved
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <!-- A pickup point per address -->
+    <type name="Magento\Multishipping\Block\Checkout\Shipping">
+        <plugin name="polkurier_pickup_point_picker" type="Polkurier\Multishipping\Plugin\ShippingStepPlugin" />
+    </type>
+    <type name="Magento\Multishipping\Block\Checkout\Overview">
+        <plugin name="polkurier_method_title" type="Polkurier\Multishipping\Plugin\OverviewPlugin" />
+    </type>
+    <type name="Magento\Multishipping\Model\Checkout\Type\Multishipping">
+        <plugin name="polkurier_pickup_points" type="Polkurier\Multishipping\Plugin\CheckoutPlugin" />
+    </type>
+</config>

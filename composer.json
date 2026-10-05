@@ -1,0 +1,28 @@
+{
+    "name": "polkurier/magento2-multishipping",
+    "description": "Polkurier pickup points in Magento's multi-address checkout: a bridge between polkurier/magento2-shipping and Magento_Multishipping",
+    "type": "magento2-module",
+    "license": [
+        "proprietary"
+    ],
+    "config": {
+        "sort-packages": true
+    },
+    "version": "1.0.0",
+    "require": {
+        "php": "~8.3.0||~8.4.0||~8.5.0",
+        "magento/framework": "^103.0.7",
+        "magento/module-multishipping": "^100.4.7",
+        "magento/module-quote": "^101.2.7",
+        "magento/module-sales": "^103.0.7",
+        "polkurier/magento2-shipping": "^1.0"
+    },
+    "autoload": {
+        "files": [
+            "src/registration.php"
+        ],
+        "psr-4": {
+            "Polkurier\\Multishipping\\": "src/"
+        }
+    }
+}
