@@ -14,10 +14,10 @@ use Magento\Quote\Model\Quote\Address\Rate;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Polkurier\Multishipping\Plugin\OverviewPlugin;
 use Polkurier\Shipping\Api\Data\QuotePointInterface;
 use Polkurier\Shipping\Model\Checkout\PointDescription;
 use Polkurier\Shipping\Model\OrderPointStore;
-use Polkurier\Multishipping\Plugin\OverviewPlugin;
 
 #[CoversClass(OverviewPlugin::class)]
 #[AllowMockObjectsWithoutExpectations]

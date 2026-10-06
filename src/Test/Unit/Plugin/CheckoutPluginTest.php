@@ -17,10 +17,10 @@ use Magento\Quote\Model\Quote\Address;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
-use Polkurier\Shipping\Model\Checkout\PointSelection;
 use Polkurier\Multishipping\Model\PostedPoints;
 use Polkurier\Multishipping\Observer\CapturePostedPointsObserver;
 use Polkurier\Multishipping\Plugin\CheckoutPlugin;
+use Polkurier\Shipping\Model\Checkout\PointSelection;
 
 #[CoversClass(CheckoutPlugin::class)]
 #[CoversClass(CapturePostedPointsObserver::class)]

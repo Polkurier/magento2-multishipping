@@ -9,8 +9,8 @@ namespace Polkurier\Multishipping\Plugin;
 
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Multishipping\Model\Checkout\Type\Multishipping;
-use Polkurier\Shipping\Model\Carrier\Polkurier;
 use Polkurier\Multishipping\Model\PostedPoints;
+use Polkurier\Shipping\Model\Carrier\Polkurier;
 use Polkurier\Shipping\Model\Checkout\PointSelection;
 
 /**
@@ -27,6 +27,7 @@ readonly class CheckoutPlugin
 
     /**
      * @param array<int|string, string> $methods shipping method codes by quote address id
+     *
      * @return null
      * @throws LocalizedException when a method needs a point and none, or an unknown one, was chosen
      */

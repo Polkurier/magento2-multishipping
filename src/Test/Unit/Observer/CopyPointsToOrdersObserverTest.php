@@ -15,11 +15,11 @@ use Magento\Sales\Model\Order;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Polkurier\Multishipping\Observer\CopyPointsToOrdersObserver;
+use Polkurier\Multishipping\Observer\TagOrderObserver;
 use Polkurier\Shipping\Api\Data\OrderPointInterface;
 use Polkurier\Shipping\Model\OrderPointStore;
 use Polkurier\Shipping\Model\QuotePoint;
-use Polkurier\Multishipping\Observer\CopyPointsToOrdersObserver;
-use Polkurier\Multishipping\Observer\TagOrderObserver;
 use Psr\Log\AbstractLogger;
 use Psr\Log\NullLogger;
 

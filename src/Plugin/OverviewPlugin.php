@@ -30,6 +30,7 @@ readonly class OverviewPlugin
     /**
      * @param mixed $result
      * @param Address $address
+     *
      * @return mixed
      */
     public function afterGetShippingAddressRate(Overview $subject, mixed $result, $address = null): mixed

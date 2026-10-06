@@ -48,7 +48,7 @@ readonly class CopyPointsToOrdersObserver implements ObserverInterface
             } catch (\Throwable $e) {
                 $this->logger->error('Pickup point not copied to the order', [
                     'order' => $order->getIncrementId(),
-                    'error' => $e->getMessage(),
+                    'exception' => $e,
                 ]);
             }
         }

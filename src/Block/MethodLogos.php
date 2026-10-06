@@ -46,7 +46,7 @@ class MethodLogos extends Template
         foreach ($this->carrierConfigs->getActive() as $code => $config) {
             $url = $this->carrierLogo->getUrlFor($config, (int)$store->getId());
             if ($url !== null) {
-                $logos[Polkurier::CODE . '_' . $code] = $url;
+                $logos[Polkurier::methodOf($code)] = $url;
             }
         }
 
