@@ -16,7 +16,8 @@
         "magento/module-quote": "^101.2.7",
         "magento/module-sales": "^103.0.7",
         "magento/module-ui": "^101.2.7",
-        "polkurier/magento2-shipping": "^1.0"
+        "polkurier/magento2-shipping": "^1.0",
+        "polkurier/polkurier-sdk": "2.0.0-dev"
     },
     "autoload": {
         "files": [

@@ -16,8 +16,8 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Polkurier\Multishipping\Plugin\OverviewPlugin;
 use Polkurier\Shipping\Api\Data\QuotePointInterface;
-use Polkurier\Shipping\Model\Checkout\PointDescription;
-use Polkurier\Shipping\Model\OrderPointStore;
+use Polkurier\Shipping\Api\QuotePointRepositoryInterface;
+use Polkurier\Shipping\Model\PickupPoint\PointDescriptionBuilder;
 
 #[CoversClass(OverviewPlugin::class)]
 #[AllowMockObjectsWithoutExpectations]
@@ -27,15 +27,30 @@ class OverviewPluginTest extends TestCase
     {
         $rate = $this->rate('polkurier', 'INPOST_PACZKOMAT', 'Paczkomat InPost');
 
-        $shown = $this->plugin('INPOST_PACZKOMAT')->afterGetShippingAddressRate($this->createStub(Overview::class), $rate, $this->address());
+        $shown = $this->plugin('INPOST_PACZKOMAT')->afterGetShippingAddressRate(
+            $this->createStub(Overview::class),
+            $rate,
+            $this->address(),
+        );
 
-        self::assertSame(['Delivery', 'Paczkomat InPost, pickup point WAW01A (Prosta 1, Warszawa)'], [$shown->getCarrierTitle(), $shown->getMethodTitle()]);
-        self::assertSame(['', 'Paczkomat InPost'], [(string)$rate->getCarrierTitle(), $rate->getMethodTitle()], 'The rate itself stays as it is.');
+        self::assertSame(
+            ['Delivery', 'Paczkomat InPost, pickup point WAW01A (Prosta 1, Warszawa)'],
+            [$shown->getCarrierTitle(), $shown->getMethodTitle()],
+        );
+        self::assertSame(
+            ['', 'Paczkomat InPost'],
+            [(string)$rate->getCarrierTitle(), $rate->getMethodTitle()],
+            'The rate itself stays as it is.',
+        );
     }
 
     public function testAPointOfAnotherMethodIsLeftOut(): void
     {
-        $shown = $this->plugin('DPD_POINT')->afterGetShippingAddressRate($this->createStub(Overview::class), $this->rate('polkurier', 'INPOST_PACZKOMAT', 'Paczkomat InPost'), $this->address());
+        $shown = $this->plugin('DPD_POINT')->afterGetShippingAddressRate(
+            $this->createStub(Overview::class),
+            $this->rate('polkurier', 'INPOST_PACZKOMAT', 'Paczkomat InPost'),
+            $this->address(),
+        );
 
         self::assertSame('Paczkomat InPost', $shown->getMethodTitle());
     }
@@ -44,7 +59,11 @@ class OverviewPluginTest extends TestCase
     {
         $rate = $this->rate('flatrate', 'flatrate', 'Fixed');
 
-        self::assertSame($rate, $this->plugin('INPOST_PACZKOMAT')->afterGetShippingAddressRate($this->createStub(Overview::class), $rate, $this->address()));
+        self::assertSame($rate, $this->plugin('INPOST_PACZKOMAT')->afterGetShippingAddressRate(
+            $this->createStub(Overview::class),
+            $rate,
+            $this->address(),
+        ));
     }
 
     private function plugin(string $pointMethod): OverviewPlugin
@@ -53,10 +72,10 @@ class OverviewPluginTest extends TestCase
         $point->method('getMethodCode')->willReturn($pointMethod);
         $point->method('getPointId')->willReturn('WAW01A');
         $point->method('getPointLabel')->willReturn('Prosta 1, Warszawa');
-        $store = $this->createStub(OrderPointStore::class);
+        $store = $this->createStub(QuotePointRepositoryInterface::class);
         $store->method('getForQuote')->willReturn($point);
 
-        return new OverviewPlugin($store, new PointDescription());
+        return new OverviewPlugin($store, new PointDescriptionBuilder());
     }
 
     private function rate(string $carrier, string $method, string $title): Rate

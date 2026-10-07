@@ -24,12 +24,15 @@ class TagOrderObserverTest extends TestCase
     public function testTheOrderRemembersTheAddressItWasMadeFor(): void
     {
         $order = $this->getMockBuilder(Order::class)->disableOriginalConstructor()->onlyMethods([])->getMock();
-        $address = $this->getMockBuilder(Address::class)->disableOriginalConstructor()->onlyMethods(['getId'])->getMock();
+        $address = $this->getMockBuilder(Address::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['getId'])
+            ->getMock();
         $address->method('getId')->willReturn('12');
 
         (new TagOrderObserver())->execute($this->observer($order, $address));
 
-        self::assertSame(12, $order->getData(TagOrderObserver::QUOTE_ADDRESS_ID));
+        self::assertSame(12, $order->getData(TagOrderObserver::FIELD_QUOTE_ADDRESS_ID));
     }
 
     public function testWithoutAnOrderAndAnAddressNothingIsTagged(): void
@@ -38,7 +41,7 @@ class TagOrderObserverTest extends TestCase
 
         (new TagOrderObserver())->execute($this->observer($order, new DataObject(['id' => 12])));
 
-        self::assertNull($order->getData(TagOrderObserver::QUOTE_ADDRESS_ID));
+        self::assertNull($order->getData(TagOrderObserver::FIELD_QUOTE_ADDRESS_ID));
     }
 
     private function observer(object $order, object $address): Observer

@@ -20,14 +20,14 @@ use Magento\Sales\Model\Order;
  */
 readonly class TagOrderObserver implements ObserverInterface
 {
-    public const string QUOTE_ADDRESS_ID = 'pickup_point_quote_address_id';
+    public const string FIELD_QUOTE_ADDRESS_ID = 'pickup_point_quote_address_id';
 
     public function execute(Observer $observer): void
     {
         $order = $observer->getEvent()->getData('order');
         $address = $observer->getEvent()->getData('address');
         if ($order instanceof Order && $address instanceof Address) {
-            $order->setData(self::QUOTE_ADDRESS_ID, (int)$address->getId());
+            $order->setData(self::FIELD_QUOTE_ADDRESS_ID, (int)$address->getId());
         }
     }
 }

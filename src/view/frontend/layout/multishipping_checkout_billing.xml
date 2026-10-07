@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<!--
+ ~ Copyright (c) 2026 Polkurier.pl
+ ~ All Rights Reserved
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <!-- Why cash on delivery is missing: a pickup point chosen refuses it -->
+        <referenceContainer name="payment_methods_after">
+            <block class="Magento\Framework\View\Element\Template" name="polkurier.point_refused_cod"
+                   template="Polkurier_Multishipping::point-refused-cod.phtml" before="-">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Polkurier\Multishipping\ViewModel\PointRefusedCod</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

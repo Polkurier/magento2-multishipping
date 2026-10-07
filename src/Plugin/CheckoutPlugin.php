@@ -7,22 +7,22 @@ declare(strict_types=1);
 
 namespace Polkurier\Multishipping\Plugin;
 
+use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Multishipping\Model\Checkout\Type\Multishipping;
-use Polkurier\Multishipping\Model\PostedPoints;
 use Polkurier\Shipping\Model\Carrier\Polkurier;
-use Polkurier\Shipping\Model\Checkout\PointSelection;
+use Polkurier\Shipping\Model\PickupPoint\PointSelectionRecorder;
 
 /**
  * Pickup points in the multi-address checkout: stored per address with the shipping methods,
- * and required again before the orders are placed. The points come from the shipping step's post,
- * through {@see PostedPoints}.
+ * and required again before the orders are placed. The points come with the shipping step's post
+ * (pickup_point, by address id), which is the only place Magento sets the methods from.
  */
 readonly class CheckoutPlugin
 {
     public function __construct(
-        private PostedPoints $points,
-        private PointSelection $pointSelection,
+        private RequestInterface $request,
+        private PointSelectionRecorder $pointSelectionRecorder,
     ) {}
 
     /**
@@ -34,6 +34,7 @@ readonly class CheckoutPlugin
     public function beforeSetShippingMethods(Multishipping $subject, $methods)
     {
         $quote = $subject->getQuote();
+        $points = (array)$this->request->getParam('pickup_point', []);
         foreach ($quote->getAllShippingAddresses() as $address) {
             $addressId = (int)$address->getId();
             // Magento keeps the method of an address none was sent for, so its point stays too.
@@ -42,11 +43,12 @@ readonly class CheckoutPlugin
             }
             $method = (string)$methods[$addressId];
             $code = Polkurier::methodCodeOf($method);
-            $this->pointSelection->select(
+            $pointId = $points[$addressId] ?? null;
+            $this->pointSelectionRecorder->select(
                 $quote,
                 $code !== null ? Polkurier::CODE : $method,
                 (string)$code,
-                $this->points->get($addressId),
+                \is_scalar($pointId) ? (string)$pointId : null,
                 $addressId,
             );
         }
@@ -64,7 +66,7 @@ readonly class CheckoutPlugin
         foreach ($quote->getAllShippingAddresses() as $address) {
             $code = Polkurier::methodCodeOf((string)$address->getShippingMethod());
             if ($code !== null) {
-                $this->pointSelection->requirePoint($quote, $code, (int)$address->getId());
+                $this->pointSelectionRecorder->requirePoint($quote, $code, (int)$address->getId());
             }
         }
 

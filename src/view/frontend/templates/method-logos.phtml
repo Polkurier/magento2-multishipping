@@ -15,7 +15,10 @@ if ($logos === []) {
 <script type="text/x-magento-init">
     {
         "*": {
-            "Polkurier_Multishipping/js/method-logos": <?= /* @noEscape */ json_encode(['logos' => $logos], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>
+            "Polkurier_Multishipping/js/method-logos": <?= /* @noEscape */ json_encode(
+                ['logos' => $logos],
+                JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP,
+            ) ?>
         }
     }
 </script>

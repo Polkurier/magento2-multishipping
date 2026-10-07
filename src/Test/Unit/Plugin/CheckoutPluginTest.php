@@ -8,8 +8,6 @@ declare(strict_types=1);
 namespace Polkurier\Multishipping\Test\Unit\Plugin;
 
 use Magento\Framework\App\RequestInterface;
-use Magento\Framework\Event;
-use Magento\Framework\Event\Observer;
 use Magento\Framework\Exception\InputException;
 use Magento\Multishipping\Model\Checkout\Type\Multishipping;
 use Magento\Quote\Model\Quote;
@@ -17,14 +15,10 @@ use Magento\Quote\Model\Quote\Address;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
-use Polkurier\Multishipping\Model\PostedPoints;
-use Polkurier\Multishipping\Observer\CapturePostedPointsObserver;
 use Polkurier\Multishipping\Plugin\CheckoutPlugin;
-use Polkurier\Shipping\Model\Checkout\PointSelection;
+use Polkurier\Shipping\Model\PickupPoint\PointSelectionRecorder;
 
 #[CoversClass(CheckoutPlugin::class)]
-#[CoversClass(CapturePostedPointsObserver::class)]
-#[CoversClass(PostedPoints::class)]
 #[AllowMockObjectsWithoutExpectations]
 class CheckoutPluginTest extends TestCase
 {
@@ -48,9 +42,16 @@ class CheckoutPluginTest extends TestCase
 
     public function testAnAddressNoMethodWasSentForKeepsItsPoint(): void
     {
-        $this->plugin(['11' => 'WAW195M'])->beforeSetShippingMethods($this->checkout(), ['11' => 'polkurier_INPOST_PACZKOMAT']);
+        $this->plugin(['11' => 'WAW195M'])->beforeSetShippingMethods(
+            $this->checkout(),
+            ['11' => 'polkurier_INPOST_PACZKOMAT'],
+        );
 
-        self::assertSame([['polkurier', 'INPOST_PACZKOMAT', 'WAW195M', 11]], $this->selected, 'Magento keeps address 12\'s method, so its point stays.');
+        self::assertSame(
+            [['polkurier', 'INPOST_PACZKOMAT', 'WAW195M', 11]],
+            $this->selected,
+            'Magento keeps address 12\'s method, so its point stays.',
+        );
     }
 
     public function testEveryPolkurierAddressIsCheckedBeforeTheOrdersArePlaced(): void
@@ -62,10 +63,15 @@ class CheckoutPluginTest extends TestCase
 
     public function testAMissingPointStopsTheShippingStep(): void
     {
-        $selection = $this->createStub(PointSelection::class);
-        $selection->method('select')->willThrowException(new InputException(\__('Choose a pickup point for the selected delivery method.')));
+        $selection = $this->createStub(PointSelectionRecorder::class);
+        $selection->method('select')->willThrowException(
+            new InputException(__('Choose a pickup point for the selected delivery method.')),
+        );
         $this->expectException(InputException::class);
-        (new CheckoutPlugin(new PostedPoints(), $selection))->beforeSetShippingMethods($this->checkout(), ['11' => 'polkurier_INPOST_PACZKOMAT']);
+        (new CheckoutPlugin($this->request([]), $selection))->beforeSetShippingMethods(
+            $this->checkout(),
+            ['11' => 'polkurier_INPOST_PACZKOMAT'],
+        );
     }
 
     /**
@@ -73,17 +79,17 @@ class CheckoutPluginTest extends TestCase
      */
     private function plugin(array $points): CheckoutPlugin
     {
-        $posted = new PostedPoints();
-        (new CapturePostedPointsObserver($posted))->execute(new Observer(['event' => new Event(['request' => $this->request($points)])]));
-        $selection = $this->createStub(PointSelection::class);
-        $selection->method('select')->willReturnCallback(function ($quote, string $carrier, string $method, ?string $point, int $addressId): void {
-            $this->selected[] = [$carrier, $method, $point, $addressId];
-        });
+        $selection = $this->createStub(PointSelectionRecorder::class);
+        $selection->method('select')->willReturnCallback(
+            function ($quote, string $carrier, string $method, ?string $point, int $addressId): void {
+                $this->selected[] = [$carrier, $method, $point, $addressId];
+            },
+        );
         $selection->method('requirePoint')->willReturnCallback(function ($quote, string $method, int $addressId): void {
             $this->required[] = [$method, $addressId];
         });
 
-        return new CheckoutPlugin($posted, $selection);
+        return new CheckoutPlugin($this->request($points), $selection);
     }
 
     /**

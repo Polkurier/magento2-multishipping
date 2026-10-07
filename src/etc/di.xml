@@ -8,7 +8,7 @@
     <!-- Logged with the rest of Polkurier's log -->
     <type name="Polkurier\Multishipping\Observer\CopyPointsToOrdersObserver">
         <arguments>
-            <argument name="logger" xsi:type="object">Polkurier\Shipping\Logger\Logger</argument>
+            <argument name="logger" xsi:type="object">Polkurier\Shipping\Logger\LoggerVirtual</argument>
         </arguments>
     </type>
 </config>

@@ -1,0 +1,21 @@
+<?php
+/**
+ * Copyright (c) 2026 Polkurier.pl
+ * All Rights Reserved
+ */
+declare(strict_types=1);
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \Polkurier\Multishipping\ViewModel\PointRefusedCod $viewModel */
+$viewModel = $block->getData('view_model');
+if (!$viewModel->isRefused()) {
+    return;
+}
+?>
+<div class="message notice">
+    <span><?= $escaper->escapeHtml(__(
+        'The pickup point you chose doesn\'t accept cash on delivery. '
+        . 'To pay on delivery, choose another pickup point.',
+    )) ?></span>
+</div>

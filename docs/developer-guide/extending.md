@@ -29,11 +29,11 @@ The logos script works on any template whose method radios are named
 Observe `checkout_type_multishipping_create_orders_single` after this module's observers (the
 order has `pickup_point_quote_address_id` by then), or `checkout_submit_all_after`, to work with
 the orders and their points. The points themselves are read through the shipping module's
-`OrderPointStore::getForOrder()`.
+`OrderPointRepositoryInterface::getForOrder()`.
 
 ## Changing what's stored
 
-Validation and storage of a point are the shipping module's `Model\Checkout\PointSelection`; a
+Validation and storage of a point are the shipping module's `Model\PickupPoint\PointSelectionRecorder`; a
 plugin on it applies to both checkouts.
 
 Next: [Tests](tests.md)

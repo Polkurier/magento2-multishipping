@@ -10,8 +10,8 @@ namespace Polkurier\Multishipping\Block;
 use Magento\Framework\View\Element\Template;
 use Magento\Framework\View\Element\Template\Context;
 use Magento\Quote\Model\Quote\Address;
-use Polkurier\Shipping\Model\Checkout\MapConfigProvider;
-use Polkurier\Shipping\Model\OrderPointStore;
+use Polkurier\Shipping\Api\QuotePointRepositoryInterface;
+use Polkurier\Shipping\Model\PickupPoint\MapConfigProvider;
 
 /**
  * The pickup point pickers of one address of the multi-address checkout's shipping step: one beside
@@ -35,7 +35,7 @@ class PickupPoint extends Template
     public function __construct(
         Context $context,
         private readonly MapConfigProvider $mapConfigProvider,
-        private readonly OrderPointStore $pointStore,
+        private readonly QuotePointRepositoryInterface $quotePointRepository,
         array $data = [],
     ) {
         parent::__construct($context, $data);
@@ -58,7 +58,7 @@ class PickupPoint extends Template
         }
         $addressId = (int)$this->address->getId();
         $config = $this->mapConfigProvider->getMapConfig(
-            $this->pointStore->getForQuote((int)$this->address->getQuoteId(), $addressId),
+            $this->quotePointRepository->getForQuote((int)$this->address->getQuoteId(), $addressId),
         );
         if ((array)$config['methods'] === []) {
             return null;

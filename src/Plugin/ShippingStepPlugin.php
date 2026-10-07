@@ -37,6 +37,6 @@ readonly class ShippingStepPlugin
      */
     public function afterGetCarrierName(Shipping $subject, mixed $result, $carrierCode): mixed
     {
-        return $carrierCode === Polkurier::CODE ? (string)\__('Delivery') : $result;
+        return $carrierCode === Polkurier::CODE ? (string)__('Delivery') : $result;
     }
 }

@@ -24,16 +24,25 @@ class ShippingStepPluginTest extends TestCase
     public function testThePickerFollowsEachAddresssMethods(): void
     {
         $address = $this->getMockBuilder(Address::class)->disableOriginalConstructor()->onlyMethods([])->getMock();
-        $picker = $this->getMockBuilder(PickupPoint::class)->disableOriginalConstructor()->onlyMethods(['setAddress', 'toHtml'])->getMock();
+        $picker = $this->getMockBuilder(PickupPoint::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['setAddress', 'toHtml'])
+            ->getMock();
         $picker->expects(self::once())->method('setAddress')->with($address)->willReturnSelf();
         $picker->method('toHtml')->willReturn('<picker/>');
 
-        self::assertSame('<gift/><picker/>', (new ShippingStepPlugin())->afterGetItemsBoxTextAfter($this->step($picker), '<gift/>', $address));
+        self::assertSame(
+            '<gift/><picker/>',
+            (new ShippingStepPlugin())->afterGetItemsBoxTextAfter($this->step($picker), '<gift/>', $address),
+        );
     }
 
     public function testWithoutThePickerTheSlotStaysAsItWas(): void
     {
-        self::assertSame('<gift/>', (new ShippingStepPlugin())->afterGetItemsBoxTextAfter($this->step(false), '<gift/>', new DataObject()));
+        self::assertSame(
+            '<gift/>',
+            (new ShippingStepPlugin())->afterGetItemsBoxTextAfter($this->step(false), '<gift/>', new DataObject()),
+        );
     }
 
     public function testPolkurierMethodsGetANeutralHeading(): void
@@ -46,7 +55,10 @@ class ShippingStepPluginTest extends TestCase
 
     private function step(PickupPoint|false $picker): Shipping
     {
-        $step = $this->getMockBuilder(Shipping::class)->disableOriginalConstructor()->onlyMethods(['getChildBlock'])->getMock();
+        $step = $this->getMockBuilder(Shipping::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['getChildBlock'])
+            ->getMock();
         $step->method('getChildBlock')->with('pickup_point')->willReturn($picker);
 
         return $step;

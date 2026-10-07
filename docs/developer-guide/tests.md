@@ -18,7 +18,7 @@ test configuration and doesn't affect the results.
 
 ## What's covered
 
-- `Plugin/CheckoutPluginTest`: the points posted for each address reach `PointSelection::select()`
+- `Plugin/CheckoutPluginTest`: the points posted for each address reach `PointSelectionRecorder::select()`
   with the right method and address, an address the post leaves out is left alone, and
   `createOrders()` requires a point for every address with one of the shipping module's methods.
 - `Plugin/OverviewPluginTest`: the review step's rate gets the neutral heading and the stored

@@ -40,8 +40,10 @@ configuration page under **Pickup point map**.
 ## Cash on delivery
 
 Cash on delivery payment methods are hidden for the whole checkout when any address goes to a
-carrier, or a pickup point, that can't collect cash on delivery. This is the shipping module's
-rule; it looks at every address of a multi-address checkout.
+carrier that can't collect cash on delivery. When the carriers can, but a pickup point chosen
+doesn't accept it, they're hidden too, and the billing step notes that the point doesn't accept
+cash on delivery and that another point lets the customer pay on delivery. This is the
+shipping module's rule; it looks at every address of a multi-address checkout.
 
 ## Review and the orders
 

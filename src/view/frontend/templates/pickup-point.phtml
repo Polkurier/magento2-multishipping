@@ -13,7 +13,9 @@ if ($config === null) {
 }
 ?>
 <div class="pickup-point" hidden
-     data-mage-init="<?= $escaper->escapeHtmlAttr((string)json_encode(['Polkurier_Multishipping/js/pickup-point' => $config])) ?>">
+     data-mage-init="<?= $escaper->escapeHtmlAttr(
+         (string)json_encode(['Polkurier_Multishipping/js/pickup-point' => $config]),
+     ) ?>">
     <input type="hidden" name="pickup_point[<?= (int)$config['addressId'] ?>]" value=""/>
     <template data-role="choice">
         <div class="pickup-point-choice">

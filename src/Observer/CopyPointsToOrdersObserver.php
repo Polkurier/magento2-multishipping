@@ -11,8 +11,9 @@ use Magento\Framework\Event\Observer;
 use Magento\Framework\Event\ObserverInterface;
 use Magento\Quote\Model\Quote;
 use Magento\Sales\Model\Order;
+use Polkurier\Shipping\Api\OrderPointRepositoryInterface;
+use Polkurier\Shipping\Api\QuotePointRepositoryInterface;
 use Polkurier\Shipping\Model\Carrier\Polkurier;
-use Polkurier\Shipping\Model\OrderPointStore;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -25,7 +26,8 @@ use Psr\Log\LoggerInterface;
 readonly class CopyPointsToOrdersObserver implements ObserverInterface
 {
     public function __construct(
-        private OrderPointStore $pointStore,
+        private OrderPointRepositoryInterface $orderPointRepository,
+        private QuotePointRepositoryInterface $quotePointRepository,
         private LoggerInterface $logger,
     ) {}
 
@@ -37,13 +39,20 @@ readonly class CopyPointsToOrdersObserver implements ObserverInterface
             return;
         }
         foreach ($orders as $order) {
-            if (!$order instanceof Order || !$order->getEntityId() || !$order->hasData(TagOrderObserver::QUOTE_ADDRESS_ID)) {
+            if (!$order instanceof Order || !$order->getEntityId()
+                || !$order->hasData(TagOrderObserver::FIELD_QUOTE_ADDRESS_ID)
+            ) {
                 continue;
             }
             try {
-                $point = $this->pointStore->getForQuote((int)$quote->getId(), (int)$order->getData(TagOrderObserver::QUOTE_ADDRESS_ID));
-                if ($point !== null && Polkurier::methodCodeOf((string)$order->getShippingMethod()) === $point->getMethodCode()) {
-                    $this->pointStore->copyToOrder($point, (int)$order->getEntityId());
+                $point = $this->quotePointRepository->getForQuote(
+                    (int)$quote->getId(),
+                    (int)$order->getData(TagOrderObserver::FIELD_QUOTE_ADDRESS_ID),
+                );
+                if ($point !== null
+                    && Polkurier::methodCodeOf((string)$order->getShippingMethod()) === $point->getMethodCode()
+                ) {
+                    $this->orderPointRepository->copyFromQuote($point, (int)$order->getEntityId());
                 }
             } catch (\Throwable $e) {
                 $this->logger->error('Pickup point not copied to the order', [

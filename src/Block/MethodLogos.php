@@ -9,9 +9,9 @@ namespace Polkurier\Multishipping\Block;
 
 use Magento\Framework\View\Element\Template;
 use Magento\Framework\View\Element\Template\Context;
-use Polkurier\Shipping\Model\Carrier\CarrierConfigs;
-use Polkurier\Shipping\Model\Carrier\CarrierLogo;
+use Polkurier\Shipping\Model\Carrier\CarrierLogoStorage;
 use Polkurier\Shipping\Model\Carrier\Polkurier;
+use Polkurier\Shipping\Model\CarrierConfig\CarrierConfigProvider;
 
 /**
  * Carrier logos for the multi-address checkout's method lists, which print method titles as plain
@@ -29,8 +29,8 @@ class MethodLogos extends Template
      */
     public function __construct(
         Context $context,
-        private readonly CarrierConfigs $carrierConfigs,
-        private readonly CarrierLogo $carrierLogo,
+        private readonly CarrierConfigProvider $carrierConfigProvider,
+        private readonly CarrierLogoStorage $carrierLogoStorage,
         array $data = [],
     ) {
         parent::__construct($context, $data);
@@ -43,8 +43,8 @@ class MethodLogos extends Template
     {
         $store = $this->_storeManager->getStore();
         $logos = [];
-        foreach ($this->carrierConfigs->getActive() as $code => $config) {
-            $url = $this->carrierLogo->getUrlFor($config, (int)$store->getId());
+        foreach ($this->carrierConfigProvider->getActive() as $code => $config) {
+            $url = $this->carrierLogoStorage->getUrlFor($config, (int)$store->getId());
             if ($url !== null) {
                 $logos[Polkurier::methodOf($code)] = $url;
             }

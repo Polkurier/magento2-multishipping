@@ -10,9 +10,9 @@ namespace Polkurier\Multishipping\Plugin;
 use Magento\Multishipping\Block\Checkout\Overview;
 use Magento\Quote\Model\Quote\Address;
 use Magento\Quote\Model\Quote\Address\Rate;
+use Polkurier\Shipping\Api\QuotePointRepositoryInterface;
 use Polkurier\Shipping\Model\Carrier\Polkurier;
-use Polkurier\Shipping\Model\Checkout\PointDescription;
-use Polkurier\Shipping\Model\OrderPointStore;
+use Polkurier\Shipping\Model\PickupPoint\PointDescriptionBuilder;
 
 /**
  * The multi-address review step prints a method as "carrier title (method title)". The module's
@@ -23,8 +23,8 @@ use Polkurier\Shipping\Model\OrderPointStore;
 readonly class OverviewPlugin
 {
     public function __construct(
-        private OrderPointStore $pointStore,
-        private PointDescription $pointDescription,
+        private QuotePointRepositoryInterface $quotePointRepository,
+        private PointDescriptionBuilder $pointDescriptionBuilder,
     ) {}
 
     /**
@@ -40,13 +40,17 @@ readonly class OverviewPlugin
         }
         $rate = clone $result;
         if ((string)$rate->getCarrierTitle() === '') {
-            $rate->setCarrierTitle((string)\__('Delivery'));
+            $rate->setCarrierTitle((string)__('Delivery'));
         }
         $point = $address instanceof Address && $address->getQuoteId()
-            ? $this->pointStore->getForQuote((int)$address->getQuoteId(), (int)$address->getId())
+            ? $this->quotePointRepository->getForQuote((int)$address->getQuoteId(), (int)$address->getId())
             : null;
         if ($point !== null && $point->getMethodCode() === (string)$rate->getMethod()) {
-            $rate->setMethodTitle($this->pointDescription->describe((string)$rate->getMethodTitle(), $point->getPointId(), $point->getPointLabel()));
+            $rate->setMethodTitle($this->pointDescriptionBuilder->describe(
+                (string)$rate->getMethodTitle(),
+                $point->getPointId(),
+                $point->getPointLabel(),
+            ));
         }
 
         return $rate;
