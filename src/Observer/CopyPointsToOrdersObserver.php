@@ -13,22 +13,23 @@ use Magento\Quote\Model\Quote;
 use Magento\Sales\Model\Order;
 use Polkurier\Shipping\Api\OrderPointRepositoryInterface;
 use Polkurier\Shipping\Api\QuotePointRepositoryInterface;
+use Polkurier\Shipping\Logger\Logger;
 use Polkurier\Shipping\Model\Carrier\Polkurier;
-use Psr\Log\LoggerInterface;
 
 /**
  * Copies each address's pickup point onto the order placed for it in the multi-address checkout.
  *
- * Event: checkout_submit_all_after (with "orders"; the regular checkout's has "order" and is left
- * to CopyPickupPointToOrder). The orders are placed by then: a failure is logged, never shown to
- * the customer, and doesn't stop the other orders.
+ * Event: checkout_submit_all_after (with "orders"; the regular checkout's has "order" and is
+ * left to {@see \Polkurier\Shipping\Observer\Checkout\CopyPickupPointToOrderObserver}). The
+ * orders are placed by then: a failure is logged, never shown to the customer, and doesn't stop
+ * the other orders.
  */
 readonly class CopyPointsToOrdersObserver implements ObserverInterface
 {
     public function __construct(
         private OrderPointRepositoryInterface $orderPointRepository,
         private QuotePointRepositoryInterface $quotePointRepository,
-        private LoggerInterface $logger,
+        private Logger $logger,
     ) {}
 
     public function execute(Observer $observer): void

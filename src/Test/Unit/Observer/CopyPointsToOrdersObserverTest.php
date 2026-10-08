@@ -17,12 +17,10 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Polkurier\Multishipping\Observer\CopyPointsToOrdersObserver;
 use Polkurier\Multishipping\Observer\TagOrderObserver;
-use Polkurier\Shipping\Api\Data\OrderPointInterface;
 use Polkurier\Shipping\Api\OrderPointRepositoryInterface;
 use Polkurier\Shipping\Api\QuotePointRepositoryInterface;
+use Polkurier\Shipping\Logger\Logger;
 use Polkurier\Shipping\Model\QuotePoint;
-use Psr\Log\AbstractLogger;
-use Psr\Log\NullLogger;
 
 #[CoversClass(CopyPointsToOrdersObserver::class)]
 #[CoversClass(TagOrderObserver::class)]
@@ -42,10 +40,8 @@ class CopyPointsToOrdersObserverTest extends TestCase
         );
         $orderPoints = $this->createStub(OrderPointRepositoryInterface::class);
         $orderPoints->method('copyFromQuote')->willReturnCallback(
-            function (QuotePoint $point, int $orderId) use (&$copied): OrderPointInterface {
+            function (QuotePoint $point, int $orderId) use (&$copied): void {
                 $copied[$orderId] = $point->getPointId();
-
-                return $this->createStub(OrderPointInterface::class);
             },
         );
 
@@ -57,7 +53,7 @@ class CopyPointsToOrdersObserverTest extends TestCase
         $quote = $this->createStub(Quote::class);
         $quote->method('getId')->willReturn(5);
 
-        (new CopyPointsToOrdersObserver($orderPoints, $quotePoints, new NullLogger()))->execute(
+        (new CopyPointsToOrdersObserver($orderPoints, $quotePoints, $this->createStub(Logger::class)))->execute(
             new Observer(['event' => new Event(['orders' => $orders, 'quote' => $quote])]),
         );
 
@@ -77,26 +73,15 @@ class CopyPointsToOrdersObserverTest extends TestCase
         );
         $orderPoints = $this->createStub(OrderPointRepositoryInterface::class);
         $orderPoints->method('copyFromQuote')->willReturnCallback(
-            function (QuotePoint $point, int $orderId) use (&$copied): OrderPointInterface {
+            function (QuotePoint $point, int $orderId) use (&$copied): void {
                 if ($orderId === 101) {
                     throw new \RuntimeException('Deadlock found when trying to get lock');
                 }
                 $copied[$orderId] = $point->getPointId();
-
-                return $this->createStub(OrderPointInterface::class);
             },
         );
-        $logger = new class extends AbstractLogger {
-            /**
-             * @var array<int, string>
-             */
-            public array $records = [];
-
-            public function log($level, \Stringable|string $message, array $context = []): void
-            {
-                $this->records[] = $level . ': ' . $message;
-            }
-        };
+        $logger = $this->createMock(Logger::class);
+        $logger->expects(self::once())->method('error')->with('Pickup point not copied to the order');
         $quote = $this->createStub(Quote::class);
         $quote->method('getId')->willReturn(5);
         $orders = [
@@ -109,7 +94,6 @@ class CopyPointsToOrdersObserverTest extends TestCase
         );
 
         self::assertSame([102 => 'P12'], $copied);
-        self::assertSame(['error: Pickup point not copied to the order'], $logger->records);
     }
 
     private function order(int $id, int $addressId, string $method): Order

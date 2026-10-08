@@ -23,7 +23,7 @@ use Polkurier\Shipping\Model\PickupPoint\PointDescriptionBuilder;
 #[AllowMockObjectsWithoutExpectations]
 class OverviewPluginTest extends TestCase
 {
-    public function testTheReviewNamesTheAddressPointUnderANeutralHeading(): void
+    public function testTheReviewNamesTheAddressPointUnderTheDeliveryHeading(): void
     {
         $rate = $this->rate('polkurier', 'INPOST_PACZKOMAT', 'Paczkomat InPost');
 

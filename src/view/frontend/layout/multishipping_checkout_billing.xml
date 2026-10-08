@@ -6,7 +6,7 @@
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <body>
-        <!-- Why cash on delivery is missing: a pickup point chosen refuses it -->
+        <!-- Why cash on delivery is missing: a chosen pickup point refuses it -->
         <referenceContainer name="payment_methods_after">
             <block class="Magento\Framework\View\Element\Template" name="polkurier.point_refused_cod"
                    template="Polkurier_Multishipping::point-refused-cod.phtml" before="-">

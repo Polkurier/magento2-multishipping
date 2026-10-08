@@ -4,36 +4,29 @@
 -->
 # Polkurier for Magento's multi-address checkout: developer guide
 
-This guide explains how the `Polkurier_Multishipping` module is built and where you can hook into
-it. It assumes you know Magento 2 module development, and the Polkurier shipping module,
-`polkurier/magento2-shipping` (`Polkurier_Shipping`), whose developer guide describes everything
-this module builds on: the carrier, pickup point storage, the map and its configuration.
+`Polkurier_Multishipping` builds on the Polkurier shipping module, `polkurier/magento2-shipping`
+(`Polkurier_Shipping`), whose developer guide describes the carrier, pickup point storage, the map
+and its configuration.
 
-For installation and everyday use, see the [user guide](../user-guide/README.md).
+See also the [user guide](../user-guide/README.md).
 
 ## Chapters
 
-1. [Package layout](package-layout.md): where things are, and what the module depends on
-2. [How it works](how-it-works.md): the shipping step, saving the methods, the review step and
+1. [Installation](installation.md): requirements, installing, updating and removing the module
+2. [Package layout](package-layout.md): where things are, and what the module depends on
+3. [How it works](how-it-works.md): the shipping step, saving the methods, the review step and
    the orders
-3. [Extending the module](extending.md): templates, styles and events
-4. [Tests](tests.md)
+4. [Extending the module](extending.md): templates, styles and events
+5. [Tests](tests.md)
 
-## Why a separate module
+## What lives where
 
-Magento's multi-address checkout (`Magento_Multishipping`) is often disabled or removed, and it's
-built differently from the one-page checkout: block templates and form posts instead of knockout
-components and REST calls. Supporting it from the shipping module would make every store depend on
-`Magento_Multishipping`, so the shipping module only *suggests* this bridge and never refers to
-`Magento\Multishipping`. The bridge requires both and holds everything specific to that checkout;
-the storage of points, the map, the validation of a point with Polkurier and the wording on the
-order are the shipping module's and are reused as they are.
+This module holds everything specific to Magento's multi-address checkout (`Magento_Multishipping`).
+The storage of points, the map, the validation of a point with Polkurier and the wording on the
+order are in the shipping module.
 
 ## Principles worth knowing up front
 
-- **The storefront never shows the Polkurier name.** The multi-address checkout would print the
-  carrier's title, or its code, as a heading; the module replaces it with a neutral one. Keep it
-  that way in anything you add, including page source strings.
 - **Nothing here talks to Polkurier directly.** Every lookup goes through the shipping module's
   services, which degrade gracefully when Polkurier can't be reached.
 - **Orders are never lost over a point.** Once the orders are placed, a point that can't be

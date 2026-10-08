@@ -6,123 +6,141 @@
 
 [Developer guide](README.md) › How it works
 
-The multi-address checkout goes shipping step → billing → review → orders. The module touches the
-shipping step, the saving of its form, the review step and the moment the orders are created.
-Points are stored per quote address in the shipping module's `polkurier_quote_point` table through
-`Polkurier\Shipping\Api\QuotePointRepositoryInterface`, whose methods take a `quoteAddressId` for
-exactly this purpose (the one-page checkout passes 0).
+```
+The shipping step       a Choose a pickup point button for each method that takes a point
+        │
+        │  Continue to Billing Information
+        ▼
+Saving the methods      each address's point checked with Polkurier and stored,
+        │               or back to the shipping step with a message
+        ▼
+Cash on delivery        the billing step: cash on delivery off if any address can't collect it
+        │
+        │  Go to Review Your Order
+        ▼
+The review step         each address's stored point in its method title
+        │
+        │  Place Order
+        ▼
+The orders              the points required again, then each copied onto its address's order
+```
+
+Points are stored per quote address, in the shipping module's `polkurier_quote_point` table, through
+`Polkurier\Shipping\Api\QuotePointRepositoryInterface`. Its methods take a `quoteAddressId`; the
+one-page checkout passes 0.
 
 ## The shipping step
 
-`Magento\Multishipping\Block\Checkout\Shipping` renders every address with its methods from
-`checkout/shipping.phtml` and leaves a slot under each address, `getItemsBoxTextAfter($address)`,
-which returns an empty string. `Plugin\ShippingStepPlugin::afterGetItemsBoxTextAfter()` appends
-the picker there: the child block `pickup_point` (`Block\PickupPoint`, declared in
-`view/frontend/layout/multishipping_checkout_shipping.xml`), given the address and rendered with
-`pickup-point.phtml`.
+Under each address, every method that takes a point gets a **Choose a pickup point** button. It
+opens the shipping module's map (`Polkurier_Shipping/js/model/points-map`), starting at the
+address's postcode. Each method keeps the point chosen for it, and the selected method's point is
+posted in the hidden input `pickup_point[<address id>]`. The form isn't submitted while a method
+that requires a point has none. An address with no method that can take a point gets nothing.
 
-`Block\PickupPoint::getWidgetConfig()` asks the shipping module's
-`Model\PickupPoint\MapConfigProvider::getMapConfig()` for the same configuration the one-page checkout
-puts under `window.checkoutConfig.pickupPoints` (the methods that take a point with their point
-providers and whether a point is required, the map token and its URL, the map's start position
-and options, the point already stored for the address as `selected`), and adds:
+The picker is [`Block\PickupPoint`](../../src/Block/PickupPoint.php) with `pickup-point.phtml` and
+`pickup-point.js`. Its configuration is the one-page checkout's, from the shipping module's
+`Polkurier\Shipping\Model\PickupPoint\MapConfigProvider::getMapConfig()`, plus `addressId` and
+`searchQuery` (the postcode). [`Plugin\ShippingStepPlugin`](../../src/Plugin/ShippingStepPlugin.php)
+renders it in the slot Magento leaves under each address,
+`Magento\Multishipping\Block\Checkout\Shipping::getItemsBoxTextAfter($address)`.
 
-| Key | Value |
-|---|---|
-| `addressId` | the quote address id |
-| `searchQuery` | the address's postcode, where the map starts |
-
-It returns `null` when no method of the address can take a point, and the template then prints
-nothing. The template prints a hidden `<div class="pickup-point">` with a `data-mage-init` for
-`Polkurier_Multishipping/js/pickup-point`, a hidden input `pickup_point[<address id>]` and a
-`<template data-role="choice">` holding one picker: the point's label and the **Choose a pickup
-point** button.
-
-`view/frontend/web/js/pickup-point.js` finds the address's method radios,
-`shipping_method[<address id>]`, and for each whose value names a method that takes a point
-(`<carrierCode>_<method code>`, a key of `config.methods`) puts a copy of the picker right after
-the radio's label and marks the methods' `.fieldset` with `has-pickup-points`, which
-`pickup-point.css` lays out as a grid: radio, name, point. The button checks the radio and opens the
-map with `Polkurier_Shipping/js/model/points-map`, passing the method's providers and the
-postcode; the chosen point is kept per method in the page, and the hidden input always holds the
-selected method's point id, or nothing. The form's `submit` is refused with
-`Magento_Ui/js/modal/alert` when the selected method is marked `required` and no point is set.
-
-The step heads each carrier's methods with `getCarrierName($carrierCode)`: the carrier's
-configured title, or its code when there is none. The shipping module's carrier has no title (so
-the one-page checkout shows none), which would print "polkurier" here;
-`ShippingStepPlugin::afterGetCarrierName()` answers **Delivery** for it.
-
-The step prints method titles as escaped text, so the logos the one-page checkout shows through
-the `method_logo` extension attribute have no place to go. `Block\MethodLogos` (in the page's
-`content` container) hands a map of method code → logo URL to
-`view/frontend/web/js/method-logos.js`, which prepends an `<img class="shipping-method-logo">` to
-the label of each `shipping_method[...]` radio whose value is in the map. The URLs come from the
-shipping module's `Model\Carrier\CarrierLogoStorage` for the active carriers.
+The shipping module's methods are headed **Delivery**: its carrier has no title, and the step would
+print its code. The step prints method titles as escaped text, so the carrier logos are put in
+front of each `shipping_method[...]` radio's label by a script,
+[`Block\MethodLogos`](../../src/Block/MethodLogos.php) with `method-logos.js`.
 
 ## Saving the methods
 
-The form posts to `multishipping/checkout/shippingPost`, with `shipping_method[<address id>]` and
-`pickup_point[<address id>]`; the controller calls `Multishipping::setShippingMethods()`, the only
-place Magento sets them from.
+When the shipping step is saved, for each address the post names:
 
-`Plugin\CheckoutPlugin::beforeSetShippingMethods()` reads the posted `pickup_point` and goes through
-the quote's shipping addresses. For each address the post names a method for, it calls the
-shipping module's `Model\PickupPoint\PointSelectionRecorder::select()` with the method and the
-posted point. That service deletes the address's stored point when the method isn't the shipping
-module's or takes no point, refuses with `InputException` when the method needs a point and none,
-or an unusable one, was posted (**Choose a pickup point for the selected delivery method.** /
-**The chosen pickup point is not available. Choose another one.**), and otherwise looks the point
-up with Polkurier and stores it with its label and whether it collects cash on delivery. An
-address the post doesn't name keeps its method in Magento, so its point is left alone too.
+```
+the method posted for the address
+├── not the shipping module's .................................... stored point deleted
+└── the shipping module's
+    ├── no point posted, or the method takes none
+    │   ├── the point is required ................................ refused: no point
+    │   └── the point is optional, or not taken .................. stored point deleted
+    └── a point posted ........................................... looked up with Polkurier
+        ├── unknown, closed, or lacking a function the map ....... refused: not available
+        │   requires
+        ├── Polkurier can't be asked ............................. stored, its id as its label
+        └── found ................................................ stored with its label and
+                                                                   whether it collects cash on
+                                                                   delivery
+```
 
-The controller shows an exception's message and returns to the shipping step.
+A refusal is a `Magento\Framework\Exception\InputException`, **Choose a pickup point for the
+selected delivery method.** or **The chosen pickup point is not available. Choose another one.**,
+and the controller shows the message on the shipping step. While the carrier list can't be read,
+no method counts as requiring a point. An address the post doesn't name keeps its method in
+Magento, so its point is left alone too.
+
+The check is the one-page checkout's, the shipping module's
+`Polkurier\Shipping\Model\PickupPoint\PointSelectionRecorder::select()`.
+[`Plugin\CheckoutPlugin::beforeSetShippingMethods()`](../../src/Plugin/CheckoutPlugin.php) passes it
+each address's posted method and point, when the form's controller
+(`multishipping/checkout/shippingPost`) calls
+`Magento\Multishipping\Model\Checkout\Type\Multishipping::setShippingMethods()`.
 
 ## Cash on delivery
 
-The shipping module's `RestrictCashOnDeliveryObserver` (`payment_method_is_active`) looks at every
-shipping address of the quote and turns the cash on delivery payment methods off when any of them
-goes to a carrier or point that can't collect it.
+The cash on delivery payment methods are turned off when any shipping address goes to a carrier or
+point that can't collect it. That's the shipping module's
+`Polkurier\Shipping\Observer\Checkout\RestrictCashOnDeliveryObserver`, on
+`payment_method_is_active`.
 
-When an address's carrier collects but its pickup point doesn't, the billing step says why after
-its payment methods: `view/frontend/layout/multishipping_checkout_billing.xml` puts
-`templates/point-refused-cod.phtml`, with `ViewModel\PointRefusedCod`, in Magento's
-`payment_methods_after` container.
+When an address's carrier collects but its pickup point doesn't, the billing step says why.
+[`ViewModel\PointRefusedCod`](../../src/ViewModel/PointRefusedCod.php) decides, and
+`point-refused-cod.phtml` prints the note in Magento's `payment_methods_after` container.
 
 ## The review step
 
-`Magento\Multishipping\Block\Checkout\Overview::getShippingAddressRate($address)` gives the rate the
-template prints as "carrier title (method title)". `Plugin\OverviewPlugin::afterGetShippingAddressRate()`
-returns a clone of the shipping module's rates with **Delivery** as the carrier title when there
-is none, and the method title extended with the address's stored point through the shipping
-module's `Model\PickupPoint\PointDescriptionBuilder::describe()`, so the review reads as the order will. The
-rate itself is never changed.
+The review step shows the shipping module's methods as the order will read: under **Delivery** when
+the carrier has no title, with the address's stored point added to the method title, worded by the
+shipping module's `Polkurier\Shipping\Model\PickupPoint\PointDescriptionBuilder`.
+[`Plugin\OverviewPlugin::afterGetShippingAddressRate()`](../../src/Plugin/OverviewPlugin.php)
+returns a changed copy of the rate; the rate itself is never changed.
 
 ## The orders
 
-`Multishipping::createOrders()` places one order per address.
+`Magento\Multishipping\Model\Checkout\Type\Multishipping::createOrders()` places one order per
+address:
 
-1. `Plugin\CheckoutPlugin::beforeCreateOrders()` calls `PointSelectionRecorder::requirePoint()` for each
-   address with one of the shipping module's methods: a method that needs a point without a stored
-   one stops the checkout with the same message as on the shipping step. When the carrier list
-   can't be read, the orders are let through rather than lost.
-2. For each order, Magento dispatches `checkout_type_multishipping_create_orders_single` with
-   `order`, `address` and `quote`, before the orders are saved. Two observers listen, in this
-   order (`etc/frontend/events.xml`):
-   - `Observer\TagOrderObserver` sets the quote address id on the order under
-     `TagOrderObserver::FIELD_QUOTE_ADDRESS_ID` (`pickup_point_quote_address_id`), since Magento doesn't
-     keep which address an order came from;
-   - the shipping module's `Observer\DescribePickupPointObserver`, registered here for this event,
-     adds the address's point to the order's shipping description before the order is saved and
-     its e-mail sent, as it does for the one-page checkout on `sales_model_service_quote_submit_before`.
-3. Once every order is saved, Magento dispatches `checkout_submit_all_after` with `orders` and
-   `quote`. `Observer\CopyPointsToOrdersObserver` copies each tagged order's point from the quote
-   address to the order (`OrderPointRepositoryInterface::copyFromQuote()`), provided the point's method is the
-   order's. A failure is logged to the shipping module's channel (`var/log/polkurier/`), never
-   shown, and doesn't stop the other orders. The one-page checkout's copy, which listens to the
-   same event with a single `order`, ignores this dispatch.
+```
+createOrders()
+│
+├── an address whose method requires a point has none stored .... the checkout stops with the
+│                                                                 shipping step's message
+▼
+each address's order is built
+│   checkout_type_multishipping_create_orders_single, in this order:
+│   1. TagOrderObserver ........................ the quote address id on the order
+│   2. DescribePickupPointObserver ............. the point in the order's shipping description
+▼
+the orders are saved, their e-mails sent
+│
+▼
+checkout_submit_all_after
+│   CopyPointsToOrdersObserver ................. each tagged order gets its address's point,
+│                                                if the point's method is the order's
+▼
+ordinary Polkurier orders: the shipping module's admin ships them, and proposes the stored point
+```
 
-From there, the orders are ordinary Polkurier orders: the shipping module's admin and REST API
-ship them, and the stored point is proposed when they're shipped.
+The check is [`Plugin\CheckoutPlugin::beforeCreateOrders()`](../../src/Plugin/CheckoutPlugin.php),
+through `Polkurier\Shipping\Model\PickupPoint\PointSelectionRecorder::requirePoint()`. When the
+carrier list can't be read, the orders are let through rather than lost.
+
+[`Observer\TagOrderObserver`](../../src/Observer/TagOrderObserver.php) records the quote address
+id under `pickup_point_quote_address_id`
+([`TagOrderObserver::FIELD_QUOTE_ADDRESS_ID`](../../src/Observer/TagOrderObserver.php)), since
+Magento doesn't keep which address an order came from. The shipping module's
+`Polkurier\Shipping\Observer\Checkout\DescribePickupPointObserver` names the point before the order
+is saved and its e-mail sent.
+
+[`Observer\CopyPointsToOrdersObserver`](../../src/Observer/CopyPointsToOrdersObserver.php) copies
+the points through `Polkurier\Shipping\Api\OrderPointRepositoryInterface::copyFromQuote()`. A
+failure is logged to the shipping module's log (`var/log/polkurier/`), never shown, and doesn't
+stop the other orders.
 
 Next: [Extending the module](extending.md)

@@ -37,7 +37,7 @@ readonly class CheckoutPlugin
         $points = (array)$this->request->getParam('pickup_point', []);
         foreach ($quote->getAllShippingAddresses() as $address) {
             $addressId = (int)$address->getId();
-            // Magento keeps the method of an address none was sent for, so its point stays too.
+            // Magento keeps the method of an address no method was sent for, so its point stays too.
             if (!isset($methods[$addressId])) {
                 continue;
             }

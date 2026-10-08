@@ -15,7 +15,7 @@ use Polkurier\Shipping\Model\Carrier\Polkurier;
 
 /**
  * The multi-address shipping step: renders the pickup point picker under each address's delivery
- * methods, in the slot the step leaves for it, and keeps the Polkurier name out of its headings.
+ * methods, in the slot the step leaves for it, and heads the module's methods with Delivery.
  */
 readonly class ShippingStepPlugin
 {
@@ -31,7 +31,7 @@ readonly class ShippingStepPlugin
 
     /**
      * The step heads each carrier's methods with the carrier's configured title, or its code when
-     * there is none. Either would show Polkurier to the customer; a neutral heading is used instead.
+     * there is none. The module's methods are headed with Delivery instead.
      *
      * @param string $carrierCode
      */

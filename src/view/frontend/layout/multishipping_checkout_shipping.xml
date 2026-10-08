@@ -11,7 +11,7 @@
     </head>
     <body>
         <referenceBlock name="checkout_shipping">
-            <!-- Rendered per address by Plugin\ShippingStepPlugin -->
+            <!-- Rendered per address by Polkurier\Multishipping\Plugin\ShippingStepPlugin -->
             <block class="Polkurier\Multishipping\Block\PickupPoint" name="checkout_shipping.pickup_point"
                    as="pickup_point"/>
         </referenceBlock>

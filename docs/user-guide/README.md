@@ -4,30 +4,28 @@
 -->
 # Polkurier for Magento's multi-address checkout: user guide
 
-This guide is for store owners and the people who run the store. It covers the add-on module that
-brings Polkurier pickup points to Magento's multi-address checkout (**Check Out with Multiple
-Addresses**).
+This add-on lets customers choose a parcel locker or pickup point for each address when they use
+**Check Out with Multiple Addresses**. It's for stores that use the Polkurier shipping module,
+connected to their Polkurier account, and offer that checkout. Stores that don't offer it don't need
+the add-on: the regular checkout gets pickup points from the shipping module alone.
 
-The module adds to the Polkurier shipping module, `polkurier/magento2-shipping`. Everything about
-carriers, prices, the pickup point map and shipping orders is in that module's
-user guide (`docs/user-guide` in that package);
-this one only describes what's different when a customer ships to several addresses at once.
+The add-on has no settings of its own: it follows the shipping module's. It comes in English and
+Polish.
 
-If you're a developer and want to know how the module is put together, see the
-[developer guide](../developer-guide/README.md).
+Carriers, prices, the pickup point map and shipping orders are covered by the Polkurier shipping
+module's user guide (`docs/user-guide` in that package).
+
+See also the [developer guide](../developer-guide/README.md).
 
 ## Chapters
 
-1. [Installation](installation.md): requirements, installing, updating and removing the module
-2. [Checkout](checkout.md): what your customers see, and what ends up on their orders
-3. [Troubleshooting and limitations](troubleshooting.md)
+1. [Checkout](checkout.md): what your customers see, and what ends up on their orders
+2. [Troubleshooting and limitations](troubleshooting.md)
 
 ## The short version
 
 1. Set up the Polkurier shipping module first: connect your account, switch on carriers, and check
-   that the pickup point map opens in the regular checkout.
-2. Install this module and run `setup:upgrade`.
-3. Put two items in a cart, choose **Check Out with Multiple Addresses**, ship each to a different
-   address and pick a locker or pickup point for one of them.
+   that customers can choose a pickup point in the regular checkout.
+2. Test the add-on: put two items in a cart, choose **Check Out with Multiple Addresses**, send each
+   item to a different address and pick a pickup point for one of them.
 
-There's nothing to configure: the module follows the shipping module's settings.

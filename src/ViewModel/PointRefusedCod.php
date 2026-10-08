@@ -16,8 +16,8 @@ use Polkurier\Shipping\Model\Carrier\Polkurier;
 use Polkurier\Webservice\Exception\Exception as PolkurierException;
 
 /**
- * Whether the billing step tells why cash on delivery is missing: an address's carrier collects it,
- * but the pickup point chosen for it doesn't.
+ * Whether the billing step explains why cash on delivery is missing: an address's carrier collects
+ * it, but the pickup point chosen for it doesn't.
  */
 readonly class PointRefusedCod implements ArgumentInterface
 {

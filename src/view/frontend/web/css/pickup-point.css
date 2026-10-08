@@ -39,7 +39,7 @@
 
 /*
  * The multi-address checkout makes every primary button a large one, as for the step's own
- * Continue. The pickup point's stays the small one it is in the one-page checkout.
+ * Continue. The pickup point's button stays small, as in the one-page checkout.
  */
 .multicheckout .pickup-point-choice .action.primary.action-show-map {
     font-size: 1.2rem;

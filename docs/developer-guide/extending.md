@@ -15,25 +15,24 @@ markup. Keep the pieces the script looks for: the hidden input `pickup_point[<ad
 the layout; the shipping module's `Polkurier_Shipping::css/pickup-point.css`, which the layout
 loads first, styles the map and the point itself.
 
-Whatever you change, keep the Polkurier name off the storefront.
-
 ## Your own multi-address shipping template
 
-The picker is rendered through `Shipping::getItemsBoxTextAfter($address)`. A theme that replaces
-`Magento_Multishipping::checkout/shipping.phtml` must keep that call, or the pickers won't show.
-The logos script works on any template whose method radios are named
+The picker is rendered through
+`Magento\Multishipping\Block\Checkout\Shipping::getItemsBoxTextAfter($address)`. A theme that
+replaces `Magento_Multishipping::checkout/shipping.phtml` must keep that call, or the pickers won't
+show. The logos script works on any template whose method radios are named
 `shipping_method[<address id>]` and labelled with `<label for="...">`.
 
 ## Reacting to the points
 
-Observe `checkout_type_multishipping_create_orders_single` after this module's observers (the
-order has `pickup_point_quote_address_id` by then), or `checkout_submit_all_after`, to work with
-the orders and their points. The points themselves are read through the shipping module's
-`OrderPointRepositoryInterface::getForOrder()`.
+Observe `checkout_type_multishipping_create_orders_single` after this module's observers (the order
+has `pickup_point_quote_address_id` by then), or `checkout_submit_all_after`, to work with the
+orders and their points. The points themselves are read through the shipping module's
+`Polkurier\Shipping\Api\OrderPointRepositoryInterface::getForOrder()`.
 
 ## Changing what's stored
 
-Validation and storage of a point are the shipping module's `Model\PickupPoint\PointSelectionRecorder`; a
-plugin on it applies to both checkouts.
+The shipping module's `Polkurier\Shipping\Model\PickupPoint\PointSelectionRecorder` validates and
+stores a point; a plugin on it applies to both checkouts.
 
 Next: [Tests](tests.md)

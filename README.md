@@ -4,31 +4,31 @@
 -->
 # Polkurier for Magento's multi-address checkout
 
-Pickup points in Magento's multi-address checkout (**Check Out with Multiple Addresses**) for the
-Polkurier shipping module, `polkurier/magento2-shipping`.
+Lets customers choose a parcel locker or pickup point for each address in Magento's multi-address
+checkout (**Check Out with Multiple Addresses**). It's an add-on to the Polkurier shipping module,
+`polkurier/magento2-shipping`, for stores that offer that checkout.
 
-- A **Choose a pickup point** button beside each method that delivers to a parcel locker or
-  pickup shop, for every address, opening the same map as the regular checkout.
+- Each method that delivers to a locker or pickup shop gets a **Choose a pickup point** button,
+  for every address. It opens the same map as the regular checkout.
 - The customer can't continue while an address needs a point and has none.
-- Each of the resulting orders carries its own point, named in its shipping description as in the
+- Each of the resulting orders carries its own point, named in its shipping method as in the
   regular checkout.
-- Carrier logos in front of the method names, and a neutral heading for the methods: the
-  Polkurier name never reaches the storefront.
+- Carrier logos show in front of the method names, under a **Delivery** heading.
 
-It's a bridge between the shipping module and Magento's `Magento_Multishipping`, kept apart
-because many stores disable or remove the multi-address checkout. Install it only if you use that
-checkout.
+## Installation
+
+Requires Magento Open Source or Adobe Commerce 2.4.7 or later with `Magento_Multishipping`
+enabled, the shipping module `polkurier/magento2-shipping`, and PHP 8.3, 8.4 or 8.5. Install it
+with Composer:
 
 ```bash
 composer require polkurier/magento2-multishipping
-bin/magento module:enable Polkurier_Multishipping
-bin/magento setup:upgrade
 ```
 
-Requires Magento Open Source or Adobe Commerce 2.4.7 or later with `Magento_Multishipping`
-enabled, the shipping module `polkurier/magento2-shipping`, and PHP 8.3, 8.4 or 8.5.
+Then follow the steps in the [developer guide](docs/developer-guide/installation.md).
 
 ## Documentation
 
-- [User guide](docs/user-guide/README.md): installation, what customers see, troubleshooting
-- [Developer guide](docs/developer-guide/README.md): how the module works and how to extend it
+- [User guide](docs/user-guide/README.md): what customers see, troubleshooting
+- [Developer guide](docs/developer-guide/README.md): installation, how the module works and how to
+  extend it

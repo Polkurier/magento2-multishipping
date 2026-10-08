@@ -16,9 +16,9 @@ use Polkurier\Shipping\Model\PickupPoint\PointDescriptionBuilder;
 
 /**
  * The multi-address review step prints a method as "carrier title (method title)". The module's
- * methods have no carrier title, which would leave "(Paczkomat InPost)"; they get the same neutral
- * heading the shipping step uses, and the pickup point chosen for the address, as the order will
- * have it. A copy of the rate is changed, never the rate itself.
+ * methods have no carrier title, which would leave just "(Paczkomat InPost)". So they get the same
+ * Delivery heading the shipping step uses, and the pickup point chosen for the address, as the
+ * order will show it. A copy of the rate is changed, never the rate itself.
  */
 readonly class OverviewPlugin
 {

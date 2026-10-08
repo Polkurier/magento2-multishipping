@@ -14,11 +14,10 @@ use Polkurier\Shipping\Api\QuotePointRepositoryInterface;
 use Polkurier\Shipping\Model\PickupPoint\MapConfigProvider;
 
 /**
- * The pickup point pickers of one address of the multi-address checkout's shipping step: one beside
- * each method that delivers to a point, put there by its script.
+ * The pickup point pickers for one address on the multi-address checkout's shipping step: one
+ * beside each method that delivers to a point, placed there by its script.
  *
  * That step is a block template, not the knockout checkout, so the picker is a template too.
- * Nothing it outputs may name Polkurier.
  */
 class PickupPoint extends Template
 {

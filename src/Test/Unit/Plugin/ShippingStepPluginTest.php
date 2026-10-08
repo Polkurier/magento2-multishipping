@@ -45,7 +45,7 @@ class ShippingStepPluginTest extends TestCase
         );
     }
 
-    public function testPolkurierMethodsGetANeutralHeading(): void
+    public function testPolkurierMethodsGetTheDeliveryHeading(): void
     {
         $plugin = new ShippingStepPlugin();
 
