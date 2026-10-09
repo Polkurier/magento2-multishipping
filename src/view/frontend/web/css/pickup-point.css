@@ -1,0 +1,48 @@
+/**
+ * Copyright (c) 2026 Polkurier.pl
+ * Licensed under the MIT License, see LICENSE.md
+ */
+/*
+ * Methods that deliver to a pickup point: the point, and its button under it, beside each method's
+ * name in a column of their own, as in the one-page checkout, so that they line up whatever the
+ * names' lengths. Each method's line is a row of the carrier's list: radio button, name, point.
+ */
+.multicheckout .fieldset.has-pickup-points {
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+    align-items: start;
+    row-gap: 12px;
+}
+
+.multicheckout .fieldset.has-pickup-points > .field.choice {
+    display: contents;
+}
+
+.multicheckout .fieldset.has-pickup-points > .field.choice > .control {
+    grid-column: 1;
+    margin-right: 5px;
+}
+
+.multicheckout .fieldset.has-pickup-points > .field.choice > label {
+    grid-column: 2;
+}
+
+.multicheckout .fieldset.has-pickup-points > .field.choice > .pickup-point-choice {
+    grid-column: 3;
+    margin-left: 15px;
+}
+
+/* A method that can't be offered says why across the whole row. */
+.multicheckout .fieldset.has-pickup-points > .field.choice > strong {
+    grid-column: 1 / -1;
+}
+
+/*
+ * The multi-address checkout makes every primary button a large one, as for the step's own
+ * Continue. The pickup point's button stays small, as in the one-page checkout.
+ */
+.multicheckout .pickup-point-choice .action.primary.action-show-map {
+    font-size: 1.2rem;
+    line-height: 1.4rem;
+    padding: 4px 10px;
+}

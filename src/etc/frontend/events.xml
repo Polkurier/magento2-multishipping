@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<!--
+ ~ Copyright (c) 2026 Polkurier.pl
+ ~ Licensed under the MIT License, see LICENSE.md
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
+    <!-- Each address's pickup point goes onto its order: named in the shipping description, as in
+         the regular checkout, and copied once the orders are saved -->
+    <event name="checkout_type_multishipping_create_orders_single">
+        <observer name="polkurier_tag_multishipping_order"
+                  instance="Polkurier\Multishipping\Observer\TagOrderObserver" />
+        <observer name="polkurier_describe_pickup_point"
+                  instance="Polkurier\Shipping\Observer\Checkout\DescribePickupPointObserver" />
+    </event>
+    <event name="checkout_submit_all_after">
+        <observer name="polkurier_copy_pickup_points"
+                  instance="Polkurier\Multishipping\Observer\CopyPointsToOrdersObserver" />
+    </event>
+</config>
