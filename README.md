@@ -1,6 +1,6 @@
 <!--
  ~ Copyright (c) 2026 Polkurier.pl
- ~ All Rights Reserved
+ ~ Licensed under the MIT License, see LICENSE.md
 -->
 # Polkurier for Magento's multi-address checkout
 
@@ -32,3 +32,7 @@ Then follow the steps in the [developer guide](docs/developer-guide/installation
 - [User guide](docs/user-guide/README.md): what customers see, troubleshooting
 - [Developer guide](docs/developer-guide/README.md): installation, how the module works and how to
   extend it
+
+## License
+
+MIT, see [LICENSE.md](LICENSE.md).
