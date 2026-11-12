@@ -35,14 +35,14 @@ define([
          * @param {String} value a radio's value, e.g. "polkurier_DPD"
          * @returns {String|null} the method's code when it delivers to a point
          */
-        function pointMethod(value) {
+        function findPointMethod(value) {
             const code = value.indexOf(prefix) === 0 ? value.substring(prefix.length) : null;
 
             return code !== null && config.methods[code] ? code : null;
         }
 
-        function selectedPointMethod() {
-            return pointMethod(radios.filter(':checked').val() || '');
+        function findSelectedPointMethod() {
+            return findPointMethod(radios.filter(':checked').val() || '');
         }
 
         function describe(code) {
@@ -52,7 +52,7 @@ define([
         }
 
         function render() {
-            const code = selectedPointMethod();
+            const code = findSelectedPointMethod();
 
             Object.keys(labels).forEach(function (method) {
                 labels[method].text(describe(method));
@@ -62,7 +62,7 @@ define([
 
         radios.each(function () {
             const radio = $(this),
-                code = pointMethod(this.value),
+                code = findPointMethod(this.value),
                 choice = code !== null ? $(document.importNode(template, true)).children() : null;
 
             if (choice === null) {
@@ -81,7 +81,7 @@ define([
         });
         radios.on('change', render);
         form.on('submit', function (event) {
-            const code = selectedPointMethod();
+            const code = findSelectedPointMethod();
 
             if (code !== null && config.methods[code].required && !input.val()) {
                 event.preventDefault();

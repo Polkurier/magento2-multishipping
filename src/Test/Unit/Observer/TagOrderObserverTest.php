@@ -30,7 +30,7 @@ class TagOrderObserverTest extends TestCase
             ->getMock();
         $address->method('getId')->willReturn('12');
 
-        (new TagOrderObserver())->execute($this->observer($order, $address));
+        (new TagOrderObserver())->execute($this->createObserver($order, $address));
 
         self::assertSame(12, $order->getData(TagOrderObserver::FIELD_QUOTE_ADDRESS_ID));
     }
@@ -39,12 +39,12 @@ class TagOrderObserverTest extends TestCase
     {
         $order = $this->getMockBuilder(Order::class)->disableOriginalConstructor()->onlyMethods([])->getMock();
 
-        (new TagOrderObserver())->execute($this->observer($order, new DataObject(['id' => 12])));
+        (new TagOrderObserver())->execute($this->createObserver($order, new DataObject(['id' => 12])));
 
         self::assertNull($order->getData(TagOrderObserver::FIELD_QUOTE_ADDRESS_ID));
     }
 
-    private function observer(object $order, object $address): Observer
+    private function createObserver(object $order, object $address): Observer
     {
         return new Observer(['event' => new Event(['order' => $order, 'address' => $address])]);
     }
