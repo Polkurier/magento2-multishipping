@@ -33,7 +33,7 @@ class ShippingStepPluginTest extends TestCase
 
         self::assertSame(
             '<gift/><picker/>',
-            (new ShippingStepPlugin())->afterGetItemsBoxTextAfter($this->step($picker), '<gift/>', $address),
+            (new ShippingStepPlugin())->afterGetItemsBoxTextAfter($this->createStep($picker), '<gift/>', $address),
         );
     }
 
@@ -41,7 +41,7 @@ class ShippingStepPluginTest extends TestCase
     {
         self::assertSame(
             '<gift/>',
-            (new ShippingStepPlugin())->afterGetItemsBoxTextAfter($this->step(false), '<gift/>', new DataObject()),
+            (new ShippingStepPlugin())->afterGetItemsBoxTextAfter($this->createStep(false), '<gift/>', new DataObject()),
         );
     }
 
@@ -49,11 +49,11 @@ class ShippingStepPluginTest extends TestCase
     {
         $plugin = new ShippingStepPlugin();
 
-        self::assertSame('Delivery', $plugin->afterGetCarrierName($this->step(false), 'Polkurier', Polkurier::CODE));
-        self::assertSame('Flat Rate', $plugin->afterGetCarrierName($this->step(false), 'Flat Rate', 'flatrate'));
+        self::assertSame('Delivery', $plugin->afterGetCarrierName($this->createStep(false), 'Polkurier', Polkurier::CODE));
+        self::assertSame('Flat Rate', $plugin->afterGetCarrierName($this->createStep(false), 'Flat Rate', 'flatrate'));
     }
 
-    private function step(PickupPoint|false $picker): Shipping
+    private function createStep(PickupPoint|false $picker): Shipping
     {
         $step = $this->getMockBuilder(Shipping::class)
             ->disableOriginalConstructor()

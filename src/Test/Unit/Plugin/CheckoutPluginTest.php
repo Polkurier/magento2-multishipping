@@ -29,8 +29,8 @@ class CheckoutPluginTest extends TestCase
 
     public function testEachAddressGetsItsOwnPointWithItsMethod(): void
     {
-        $this->plugin(['11' => 'WAW195M'])->beforeSetShippingMethods(
-            $this->checkout(),
+        $this->createPlugin(['11' => 'WAW195M'])->beforeSetShippingMethods(
+            $this->createCheckout(),
             ['11' => 'polkurier_INPOST_PACZKOMAT', '12' => 'flatrate_flatrate'],
         );
 
@@ -42,8 +42,8 @@ class CheckoutPluginTest extends TestCase
 
     public function testAnAddressNoMethodWasSentForKeepsItsPoint(): void
     {
-        $this->plugin(['11' => 'WAW195M'])->beforeSetShippingMethods(
-            $this->checkout(),
+        $this->createPlugin(['11' => 'WAW195M'])->beforeSetShippingMethods(
+            $this->createCheckout(),
             ['11' => 'polkurier_INPOST_PACZKOMAT'],
         );
 
@@ -56,7 +56,7 @@ class CheckoutPluginTest extends TestCase
 
     public function testEveryPolkurierAddressIsCheckedBeforeTheOrdersArePlaced(): void
     {
-        $this->plugin([])->beforeCreateOrders($this->checkout());
+        $this->createPlugin([])->beforeCreateOrders($this->createCheckout());
 
         self::assertSame([['INPOST_PACZKOMAT', 11]], $this->required);
     }
@@ -69,7 +69,7 @@ class CheckoutPluginTest extends TestCase
         );
         $this->expectException(InputException::class);
         (new CheckoutPlugin($this->request([]), $selection))->beforeSetShippingMethods(
-            $this->checkout(),
+            $this->createCheckout(),
             ['11' => 'polkurier_INPOST_PACZKOMAT'],
         );
     }
@@ -77,7 +77,7 @@ class CheckoutPluginTest extends TestCase
     /**
      * @param array<int|string, string> $points
      */
-    private function plugin(array $points): CheckoutPlugin
+    private function createPlugin(array $points): CheckoutPlugin
     {
         $selection = $this->createStub(PointSelectionRecorder::class);
         $selection->method('select')->willReturnCallback(
@@ -103,7 +103,7 @@ class CheckoutPluginTest extends TestCase
         return $request;
     }
 
-    private function checkout(): Multishipping
+    private function createCheckout(): Multishipping
     {
         $addresses = [];
         foreach ([11 => 'polkurier_INPOST_PACZKOMAT', 12 => 'flatrate_flatrate'] as $id => $method) {

@@ -33,8 +33,8 @@ class CopyPointsToOrdersObserverTest extends TestCase
         $quotePoints = $this->createStub(QuotePointRepositoryInterface::class);
         $quotePoints->method('getForQuote')->willReturnCallback(
             fn(int $quoteId, int $addressId): ?QuotePoint => match ($addressId) {
-                11 => $this->point('INPOST_PACZKOMAT', 'WAW195M'),
-                12 => $this->point('INPOST_PACZKOMAT', 'KRK01M'),
+                11 => $this->createPoint('INPOST_PACZKOMAT', 'WAW195M'),
+                12 => $this->createPoint('INPOST_PACZKOMAT', 'KRK01M'),
                 default => null,
             },
         );
@@ -46,9 +46,9 @@ class CopyPointsToOrdersObserverTest extends TestCase
         );
 
         $orders = [
-            $this->order(101, 11, 'polkurier_INPOST_PACZKOMAT'),
-            $this->order(102, 12, 'flatrate_flatrate'),
-            $this->order(103, 13, 'polkurier_DPD'),
+            $this->createOrder(101, 11, 'polkurier_INPOST_PACZKOMAT'),
+            $this->createOrder(102, 12, 'flatrate_flatrate'),
+            $this->createOrder(103, 13, 'polkurier_DPD'),
         ];
         $quote = $this->createStub(Quote::class);
         $quote->method('getId')->willReturn(5);
@@ -69,7 +69,7 @@ class CopyPointsToOrdersObserverTest extends TestCase
         $copied = [];
         $quotePoints = $this->createStub(QuotePointRepositoryInterface::class);
         $quotePoints->method('getForQuote')->willReturnCallback(
-            fn(int $quoteId, int $addressId): QuotePoint => $this->point('INPOST_PACZKOMAT', 'P' . $addressId),
+            fn(int $quoteId, int $addressId): QuotePoint => $this->createPoint('INPOST_PACZKOMAT', 'P' . $addressId),
         );
         $orderPoints = $this->createStub(OrderPointRepositoryInterface::class);
         $orderPoints->method('copyFromQuote')->willReturnCallback(
@@ -85,8 +85,8 @@ class CopyPointsToOrdersObserverTest extends TestCase
         $quote = $this->createStub(Quote::class);
         $quote->method('getId')->willReturn(5);
         $orders = [
-            $this->order(101, 11, 'polkurier_INPOST_PACZKOMAT'),
-            $this->order(102, 12, 'polkurier_INPOST_PACZKOMAT'),
+            $this->createOrder(101, 11, 'polkurier_INPOST_PACZKOMAT'),
+            $this->createOrder(102, 12, 'polkurier_INPOST_PACZKOMAT'),
         ];
 
         (new CopyPointsToOrdersObserver($orderPoints, $quotePoints, $logger))->execute(
@@ -96,7 +96,7 @@ class CopyPointsToOrdersObserverTest extends TestCase
         self::assertSame([102 => 'P12'], $copied);
     }
 
-    private function order(int $id, int $addressId, string $method): Order
+    private function createOrder(int $id, int $addressId, string $method): Order
     {
         /** @var Order $order */
         $order = (new ObjectManager($this))->getObject(Order::class);
@@ -110,7 +110,7 @@ class CopyPointsToOrdersObserverTest extends TestCase
         return $order;
     }
 
-    private function point(string $method, string $pointId): QuotePoint
+    private function createPoint(string $method, string $pointId): QuotePoint
     {
         /** @var QuotePoint $point */
         $point = (new ObjectManager($this))->getObject(QuotePoint::class);
