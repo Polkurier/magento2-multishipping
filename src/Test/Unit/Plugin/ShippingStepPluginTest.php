@@ -39,18 +39,20 @@ class ShippingStepPluginTest extends TestCase
 
     public function testWithoutThePickerTheSlotStaysAsItWas(): void
     {
-        self::assertSame(
-            '<gift/>',
-            (new ShippingStepPlugin())->afterGetItemsBoxTextAfter($this->createStep(false), '<gift/>', new DataObject()),
-        );
+        $slot = (new ShippingStepPlugin())
+            ->afterGetItemsBoxTextAfter($this->createStep(false), '<gift/>', new DataObject());
+
+        self::assertSame('<gift/>', $slot);
     }
 
     public function testPolkurierMethodsGetTheDeliveryHeading(): void
     {
         $plugin = new ShippingStepPlugin();
 
-        self::assertSame('Delivery', $plugin->afterGetCarrierName($this->createStep(false), 'Polkurier', Polkurier::CODE));
-        self::assertSame('Flat Rate', $plugin->afterGetCarrierName($this->createStep(false), 'Flat Rate', 'flatrate'));
+        $step = $this->createStep(false);
+
+        self::assertSame('Delivery', $plugin->afterGetCarrierName($step, 'Polkurier', Polkurier::CODE));
+        self::assertSame('Flat Rate', $plugin->afterGetCarrierName($step, 'Flat Rate', 'flatrate'));
     }
 
     private function createStep(PickupPoint|false $picker): Shipping
