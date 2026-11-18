@@ -25,12 +25,12 @@ class OverviewPluginTest extends TestCase
 {
     public function testTheReviewNamesTheAddressPointUnderTheDeliveryHeading(): void
     {
-        $rate = $this->rate('polkurier', 'INPOST_PACZKOMAT', 'Paczkomat InPost');
+        $rate = $this->createRate('polkurier', 'INPOST_PACZKOMAT', 'Paczkomat InPost');
 
-        $shown = $this->plugin('INPOST_PACZKOMAT')->afterGetShippingAddressRate(
+        $shown = $this->createPlugin('INPOST_PACZKOMAT')->afterGetShippingAddressRate(
             $this->createStub(Overview::class),
             $rate,
-            $this->address(),
+            $this->createAddress(),
         );
 
         self::assertSame(
@@ -46,10 +46,10 @@ class OverviewPluginTest extends TestCase
 
     public function testAPointOfAnotherMethodIsLeftOut(): void
     {
-        $shown = $this->plugin('DPD_POINT')->afterGetShippingAddressRate(
+        $shown = $this->createPlugin('DPD_POINT')->afterGetShippingAddressRate(
             $this->createStub(Overview::class),
-            $this->rate('polkurier', 'INPOST_PACZKOMAT', 'Paczkomat InPost'),
-            $this->address(),
+            $this->createRate('polkurier', 'INPOST_PACZKOMAT', 'Paczkomat InPost'),
+            $this->createAddress(),
         );
 
         self::assertSame('Paczkomat InPost', $shown->getMethodTitle());
@@ -57,16 +57,16 @@ class OverviewPluginTest extends TestCase
 
     public function testAnotherCarriersRateIsLeftAlone(): void
     {
-        $rate = $this->rate('flatrate', 'flatrate', 'Fixed');
+        $rate = $this->createRate('flatrate', 'flatrate', 'Fixed');
 
-        self::assertSame($rate, $this->plugin('INPOST_PACZKOMAT')->afterGetShippingAddressRate(
+        self::assertSame($rate, $this->createPlugin('INPOST_PACZKOMAT')->afterGetShippingAddressRate(
             $this->createStub(Overview::class),
             $rate,
-            $this->address(),
+            $this->createAddress(),
         ));
     }
 
-    private function plugin(string $pointMethod): OverviewPlugin
+    private function createPlugin(string $pointMethod): OverviewPlugin
     {
         $point = $this->createStub(QuotePointInterface::class);
         $point->method('getMethodCode')->willReturn($pointMethod);
@@ -78,7 +78,7 @@ class OverviewPluginTest extends TestCase
         return new OverviewPlugin($store, new PointDescriptionBuilder());
     }
 
-    private function rate(string $carrier, string $method, string $title): Rate
+    private function createRate(string $carrier, string $method, string $title): Rate
     {
         /** @var Rate $rate */
         $rate = (new ObjectManager($this))->getObject(Rate::class);
@@ -86,7 +86,7 @@ class OverviewPluginTest extends TestCase
         return $rate->setCarrier($carrier)->setMethod($method)->setMethodTitle($title)->setCarrierTitle('');
     }
 
-    private function address(): Address
+    private function createAddress(): Address
     {
         /** @var Address $address */
         $address = (new ObjectManager($this))->getObject(Address::class);

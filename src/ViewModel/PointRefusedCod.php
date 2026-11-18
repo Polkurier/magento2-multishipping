@@ -32,7 +32,7 @@ readonly class PointRefusedCod implements ArgumentInterface
     {
         $quote = $this->multishipping->getQuote();
         foreach ($quote->getAllShippingAddresses() as $address) {
-            $code = Polkurier::methodCodeOf((string)$address->getShippingMethod());
+            $code = Polkurier::extractMethodCode((string)$address->getShippingMethod());
             $point = $code !== null
                 ? $this->quotePointRepository->getForQuote((int)$quote->getId(), (int)$address->getId())
                 : null;

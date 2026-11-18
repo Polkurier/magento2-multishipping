@@ -42,7 +42,7 @@ readonly class CheckoutPlugin
                 continue;
             }
             $method = (string)$methods[$addressId];
-            $code = Polkurier::methodCodeOf($method);
+            $code = Polkurier::extractMethodCode($method);
             $pointId = $points[$addressId] ?? null;
             $this->pointSelectionRecorder->select(
                 $quote,
@@ -64,7 +64,7 @@ readonly class CheckoutPlugin
     {
         $quote = $subject->getQuote();
         foreach ($quote->getAllShippingAddresses() as $address) {
-            $code = Polkurier::methodCodeOf((string)$address->getShippingMethod());
+            $code = Polkurier::extractMethodCode((string)$address->getShippingMethod());
             if ($code !== null) {
                 $this->pointSelectionRecorder->requirePoint($quote, $code, (int)$address->getId());
             }

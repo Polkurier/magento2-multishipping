@@ -51,7 +51,7 @@ readonly class CopyPointsToOrdersObserver implements ObserverInterface
                     (int)$order->getData(TagOrderObserver::FIELD_QUOTE_ADDRESS_ID),
                 );
                 if ($point !== null
-                    && Polkurier::methodCodeOf((string)$order->getShippingMethod()) === $point->getMethodCode()
+                    && Polkurier::extractMethodCode((string)$order->getShippingMethod()) === $point->getMethodCode()
                 ) {
                     $this->orderPointRepository->copyFromQuote($point, (int)$order->getEntityId());
                 }
