@@ -68,7 +68,7 @@ class CheckoutPluginTest extends TestCase
             new InputException(__('Choose a pickup point for the selected delivery method.')),
         );
         $this->expectException(InputException::class);
-        (new CheckoutPlugin($this->request([]), $selection))->beforeSetShippingMethods(
+        (new CheckoutPlugin($this->createRequest([]), $selection))->beforeSetShippingMethods(
             $this->createCheckout(),
             ['11' => 'polkurier_INPOST_PACZKOMAT'],
         );
@@ -89,13 +89,13 @@ class CheckoutPluginTest extends TestCase
             $this->required[] = [$method, $addressId];
         });
 
-        return new CheckoutPlugin($this->request($points), $selection);
+        return new CheckoutPlugin($this->createRequest($points), $selection);
     }
 
     /**
      * @param array<int|string, string> $points
      */
-    private function request(array $points): RequestInterface
+    private function createRequest(array $points): RequestInterface
     {
         $request = $this->createStub(RequestInterface::class);
         $request->method('getParam')->willReturnMap([['pickup_point', [], $points]]);
