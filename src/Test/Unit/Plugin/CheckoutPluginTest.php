@@ -9,6 +9,7 @@ namespace Polkurier\Multishipping\Test\Unit\Plugin;
 
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Exception\InputException;
+use Magento\Framework\Exception\LocalizedException;
 use Magento\Multishipping\Model\Checkout\Type\Multishipping;
 use Magento\Quote\Model\Quote;
 use Magento\Quote\Model\Quote\Address;
@@ -16,28 +17,38 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Polkurier\Multishipping\Plugin\CheckoutPlugin;
-use Polkurier\Shipping\Model\PickupPoint\PointSelectionRecorder;
+use Polkurier\Shipping\Api\Data\QuotePointInterface;
+use Polkurier\Shipping\Api\PickupPointManagementInterface;
+use Polkurier\Webservice\Enum\Courier\PointRequirementEnum;
 
 #[CoversClass(CheckoutPlugin::class)]
 #[AllowMockObjectsWithoutExpectations]
 class CheckoutPluginTest extends TestCase
 {
-    /** @var array<int, array<int, mixed>> */
+    /**
+     * @var string[] what was done with the addresses' points
+     */
+    private array $done = [];
+
+    private bool $outage = false;
+
+    /**
+     * @var array<int, bool> whether a point is selected, by address
+     */
     private array $selected = [];
-    /** @var array<int, array<int, mixed>> */
-    private array $required = [];
 
     public function testEachAddressGetsItsOwnPointWithItsMethod(): void
     {
-        $this->createPlugin(['11' => 'WAW195M'])->beforeSetShippingMethods(
+        $this->createPlugin(['11' => ' WAW195M '])->beforeSetShippingMethods(
             $this->createCheckout(),
             ['11' => 'polkurier_INPOST_PACZKOMAT', '12' => 'flatrate_flatrate'],
         );
 
-        self::assertSame([
-            ['polkurier', 'INPOST_PACZKOMAT', 'WAW195M', 11],
-            ['flatrate_flatrate', '', null, 12],
-        ], $this->selected, 'Another carrier clears the address\'s point.');
+        self::assertSame(
+            ['select 11 polkurier_INPOST_PACZKOMAT WAW195M', 'clear 12'],
+            $this->done,
+            'Another carrier clears the address\'s point.',
+        );
     }
 
     public function testAnAddressNoMethodWasSentForKeepsItsPoint(): void
@@ -47,31 +58,42 @@ class CheckoutPluginTest extends TestCase
             ['11' => 'polkurier_INPOST_PACZKOMAT'],
         );
 
-        self::assertSame(
-            [['polkurier', 'INPOST_PACZKOMAT', 'WAW195M', 11]],
-            $this->selected,
-            'Magento keeps address 12\'s method, so its point stays.',
-        );
+        self::assertSame(['select 11 polkurier_INPOST_PACZKOMAT WAW195M'], $this->done);
     }
 
-    public function testEveryPolkurierAddressIsCheckedBeforeTheOrdersArePlaced(): void
+    public function testAMissingPointStopsTheShippingStepUnlessThePointIsOptional(): void
     {
-        $this->createPlugin([])->beforeCreateOrders($this->createCheckout());
+        $this->createPlugin([])->beforeSetShippingMethods($this->createCheckout(), ['11' => 'polkurier_DPD_PICKUP']);
+        self::assertSame(['clear 11'], $this->done);
 
-        self::assertSame([['INPOST_PACZKOMAT', 11]], $this->required);
-    }
-
-    public function testAMissingPointStopsTheShippingStep(): void
-    {
-        $selection = $this->createStub(PointSelectionRecorder::class);
-        $selection->method('select')->willThrowException(
-            new InputException(__('Choose a pickup point for the selected delivery method.')),
-        );
         $this->expectException(InputException::class);
-        (new CheckoutPlugin($this->createRequest([]), $selection))->beforeSetShippingMethods(
+        $this->createPlugin([])->beforeSetShippingMethods(
             $this->createCheckout(),
             ['11' => 'polkurier_INPOST_PACZKOMAT'],
         );
+    }
+
+    public function testWhenPolkurierCantBeAskedAPointSentIsKeptAndNoneIsAskedFor(): void
+    {
+        $this->outage = true;
+
+        $this->createPlugin(['11' => 'WAW195M'])->beforeSetShippingMethods(
+            $this->createCheckout(),
+            ['11' => 'polkurier_INPOST_PACZKOMAT', '12' => 'polkurier_INPOST_PACZKOMAT'],
+        );
+        $this->createPlugin([])->beforeCreateOrders($this->createCheckout());
+
+        self::assertSame(['select 11 polkurier_INPOST_PACZKOMAT WAW195M', 'clear 12'], $this->done);
+    }
+
+    public function testTheOrdersWaitForEveryAddressThatNeedsAPoint(): void
+    {
+        $this->selected = [11 => true];
+        $this->createPlugin([])->beforeCreateOrders($this->createCheckout());
+
+        $this->selected = [];
+        $this->expectException(InputException::class);
+        $this->createPlugin([])->beforeCreateOrders($this->createCheckout());
     }
 
     /**
@@ -79,28 +101,36 @@ class CheckoutPluginTest extends TestCase
      */
     private function createPlugin(array $points): CheckoutPlugin
     {
-        $selection = $this->createStub(PointSelectionRecorder::class);
-        $selection->method('select')->willReturnCallback(
-            function ($quote, string $carrier, string $method, ?string $point, int $addressId): void {
-                $this->selected[] = [$carrier, $method, $point, $addressId];
+        $management = $this->createStub(PickupPointManagementInterface::class);
+        $management->method('getPointRequirement')->willReturnCallback(function (string $method): PointRequirementEnum {
+            if ($this->outage) {
+                throw new LocalizedException(__('Polkurier didn\'t answer.'));
+            }
+
+            return match ($method) {
+                'polkurier_INPOST_PACZKOMAT' => PointRequirementEnum::Required,
+                'polkurier_DPD_PICKUP' => PointRequirementEnum::Optional,
+                default => PointRequirementEnum::None,
+            };
+        });
+        $management->method('selectPoint')->willReturnCallback(
+            function (int $cartId, string $method, string $pointId, ?int $addressId): QuotePointInterface {
+                $this->done[] = "select $addressId $method $pointId";
+
+                return $this->createStub(QuotePointInterface::class);
             },
         );
-        $selection->method('requirePoint')->willReturnCallback(function ($quote, string $method, int $addressId): void {
-            $this->required[] = [$method, $addressId];
+        $management->method('clearPoint')->willReturnCallback(function (int $cartId, ?int $addressId): void {
+            $this->done[] = "clear $addressId";
         });
-
-        return new CheckoutPlugin($this->createRequest($points), $selection);
-    }
-
-    /**
-     * @param array<int|string, string> $points
-     */
-    private function createRequest(array $points): RequestInterface
-    {
+        $management->method('getSelectedPoint')->willReturnCallback(
+            fn(int $cartId, string $method, ?int $addressId): ?QuotePointInterface
+                => ($this->selected[$addressId] ?? false) ? $this->createStub(QuotePointInterface::class) : null,
+        );
         $request = $this->createStub(RequestInterface::class);
         $request->method('getParam')->willReturnMap([['pickup_point', [], $points]]);
 
-        return $request;
+        return new CheckoutPlugin($request, $management);
     }
 
     private function createCheckout(): Multishipping
@@ -113,6 +143,7 @@ class CheckoutPluginTest extends TestCase
             $addresses[] = $address;
         }
         $quote = $this->createStub(Quote::class);
+        $quote->method('getId')->willReturn(5);
         $quote->method('getAllShippingAddresses')->willReturn($addresses);
         $checkout = $this->createStub(Multishipping::class);
         $checkout->method('getQuote')->willReturn($quote);

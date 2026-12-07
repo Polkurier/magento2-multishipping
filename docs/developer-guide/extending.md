@@ -12,8 +12,7 @@ Override `Polkurier_Multishipping::pickup-point.phtml` in your theme to change t
 markup. Keep the pieces the script looks for: the hidden input `pickup_point[<address id>]`, the
 `<template data-role="choice">`, and inside it `[data-role="point-label"]` and
 `[data-role="choose-point"]`. Override `Polkurier_Multishipping::css/pickup-point.css` to change
-the layout; the shipping module's `Polkurier_Shipping::css/pickup-point.css`, which the layout
-loads first, styles the map and the point itself.
+how the picker, the point and the logos look.
 
 ## Your own multi-address shipping template
 
@@ -32,7 +31,7 @@ orders and their points. The points themselves are read through the shipping mod
 
 ## Changing what's stored
 
-The shipping module's `Polkurier\Shipping\Model\PickupPoint\PointSelectionRecorder` validates and
-stores a point; a plugin on it applies to both checkouts.
+The shipping module's `Polkurier\Shipping\Api\PickupPointManagementInterface::selectPoint()`
+checks and stores a point; a plugin on it applies to both checkouts.
 
 Next: [Tests](tests.md)
