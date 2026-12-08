@@ -22,7 +22,7 @@ normally stops the customer before that. If it doesn't, something on the page is
 [When the picker doesn't show](../developer-guide/installation.md#when-the-picker-doesnt-show)).
 
 **The point is on the review page but not on the order.** The order still went through. Choose the
-point when you ship the order. The reason is in the shipping module's log.
+point when you ship the order. The reason is in Magento's `var/log/exception.log`.
 
 **The methods look misaligned, or the button is very large.** The add-on is styled for Magento's own
 multi-address checkout pages. A theme that changes them may need

@@ -37,12 +37,30 @@
     grid-column: 1 / -1;
 }
 
+/* The chosen point, above its button. */
+.multicheckout .pickup-point-choice .selected-point {
+    margin-bottom: 4px;
+    overflow-wrap: anywhere;
+}
+
 /*
  * The multi-address checkout makes every primary button a large one, as for the step's own
- * Continue. The pickup point's button stays small, as in the one-page checkout.
+ * Continue. The pickup point's button stays small, and on a phone its label wraps rather than
+ * widening the list.
  */
 .multicheckout .pickup-point-choice .action.primary.action-show-map {
     font-size: 1.2rem;
     line-height: 1.4rem;
     padding: 4px 10px;
+    max-width: 100%;
+    white-space: normal;
+}
+
+/* The carrier's logo in front of the method name. */
+.multicheckout .shipping-method-logo {
+    display: inline-block;
+    max-width: 60px;
+    max-height: 24px;
+    margin-right: 8px;
+    vertical-align: middle;
 }

@@ -17,83 +17,98 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Polkurier\Multishipping\Observer\CopyPointsToOrdersObserver;
 use Polkurier\Multishipping\Observer\TagOrderObserver;
+use Polkurier\Shipping\Api\Data\QuotePointInterface;
 use Polkurier\Shipping\Api\OrderPointRepositoryInterface;
-use Polkurier\Shipping\Api\QuotePointRepositoryInterface;
-use Polkurier\Shipping\Logger\Logger;
-use Polkurier\Shipping\Model\QuotePoint;
+use Polkurier\Shipping\Api\PickupPointManagementInterface;
+use Psr\Log\LoggerInterface;
 
 #[CoversClass(CopyPointsToOrdersObserver::class)]
 #[CoversClass(TagOrderObserver::class)]
 #[AllowMockObjectsWithoutExpectations]
 class CopyPointsToOrdersObserverTest extends TestCase
 {
-    public function testEachOrderGetsThePointOfTheAddressItWasPlacedFor(): void
-    {
-        $copied = [];
-        $quotePoints = $this->createStub(QuotePointRepositoryInterface::class);
-        $quotePoints->method('getForQuote')->willReturnCallback(
-            fn(int $quoteId, int $addressId): ?QuotePoint => match ($addressId) {
-                11 => $this->createPoint('INPOST_PACZKOMAT', 'WAW195M'),
-                12 => $this->createPoint('INPOST_PACZKOMAT', 'KRK01M'),
-                default => null,
-            },
-        );
-        $orderPoints = $this->createStub(OrderPointRepositoryInterface::class);
-        $orderPoints->method('copyFromQuote')->willReturnCallback(
-            function (QuotePoint $point, int $orderId) use (&$copied): void {
-                $copied[$orderId] = $point->getPointId();
-            },
-        );
+    /**
+     * @var array<int, string> the point copied to each order, by order id
+     */
+    private array $copied = [];
 
+    public function testEachOrderGetsThePointSelectedForItsAddressAndMethod(): void
+    {
         $orders = [
             $this->createOrder(101, 11, 'polkurier_INPOST_PACZKOMAT'),
             $this->createOrder(102, 12, 'flatrate_flatrate'),
             $this->createOrder(103, 13, 'polkurier_DPD'),
         ];
-        $quote = $this->createStub(Quote::class);
-        $quote->method('getId')->willReturn(5);
 
-        (new CopyPointsToOrdersObserver($orderPoints, $quotePoints, $this->createStub(Logger::class)))->execute(
-            new Observer(['event' => new Event(['orders' => $orders, 'quote' => $quote])]),
-        );
+        $this->createObserver(
+            [11 => 'polkurier_INPOST_PACZKOMAT', 12 => 'polkurier_INPOST_PACZKOMAT'],
+            $this->createStub(LoggerInterface::class),
+        )->execute(new Observer(['event' => new Event(['orders' => $orders, 'quote' => $this->createQuote()])]));
 
         self::assertSame(
-            [101 => 'WAW195M'],
-            $copied,
-            'Only where the order still uses the method the point was chosen for.',
+            [101 => 'P11'],
+            $this->copied,
+            'Only where the order still uses the method the point was selected for.',
         );
     }
 
     public function testAFailingCopyIsLoggedAndTheOtherOrdersStillGetTheirPoints(): void
     {
-        $copied = [];
-        $quotePoints = $this->createStub(QuotePointRepositoryInterface::class);
-        $quotePoints->method('getForQuote')->willReturnCallback(
-            fn(int $quoteId, int $addressId): QuotePoint => $this->createPoint('INPOST_PACZKOMAT', 'P' . $addressId),
-        );
-        $orderPoints = $this->createStub(OrderPointRepositoryInterface::class);
-        $orderPoints->method('copyFromQuote')->willReturnCallback(
-            function (QuotePoint $point, int $orderId) use (&$copied): void {
-                if ($orderId === 101) {
-                    throw new \RuntimeException('Deadlock found when trying to get lock');
-                }
-                $copied[$orderId] = $point->getPointId();
-            },
-        );
-        $logger = $this->createMock(Logger::class);
+        $logger = $this->createMock(LoggerInterface::class);
         $logger->expects(self::once())->method('error')->with('Pickup point not copied to the order');
-        $quote = $this->createStub(Quote::class);
-        $quote->method('getId')->willReturn(5);
         $orders = [
             $this->createOrder(101, 11, 'polkurier_INPOST_PACZKOMAT'),
             $this->createOrder(102, 12, 'polkurier_INPOST_PACZKOMAT'),
         ];
 
-        (new CopyPointsToOrdersObserver($orderPoints, $quotePoints, $logger))->execute(
-            new Observer(['event' => new Event(['orders' => $orders, 'quote' => $quote])]),
+        $this->createObserver(
+            [11 => 'polkurier_INPOST_PACZKOMAT', 12 => 'polkurier_INPOST_PACZKOMAT'],
+            $logger,
+            failFor: 101,
+        )->execute(new Observer(['event' => new Event(['orders' => $orders, 'quote' => $this->createQuote()])]));
+
+        self::assertSame([102 => 'P12'], $this->copied);
+    }
+
+    /**
+     * @param array<int, string> $selected the shipping method each address's point was selected for
+     */
+    private function createObserver(
+        array $selected,
+        LoggerInterface $logger,
+        ?int $failFor = null,
+    ): CopyPointsToOrdersObserver {
+        $management = $this->createStub(PickupPointManagementInterface::class);
+        $management->method('getSelectedPoint')->willReturnCallback(
+            function (int $cartId, string $method, ?int $addressId) use ($selected): ?QuotePointInterface {
+                if ($cartId !== 5 || ($selected[$addressId] ?? null) !== $method) {
+                    return null;
+                }
+                $point = $this->createStub(QuotePointInterface::class);
+                $point->method('getPointId')->willReturn('P' . $addressId);
+
+                return $point;
+            },
+        );
+        $orderPoints = $this->createStub(OrderPointRepositoryInterface::class);
+        $orderPoints->method('copyFromQuote')->willReturnCallback(
+            function (QuotePointInterface $point, int $orderId) use ($failFor): void {
+                if ($orderId === $failFor) {
+                    throw new \RuntimeException('Deadlock found when trying to get lock');
+                }
+                $this->copied[$orderId] = $point->getPointId();
+            },
         );
 
-        self::assertSame([102 => 'P12'], $copied);
+        return new CopyPointsToOrdersObserver($orderPoints, $management, $logger);
+    }
+
+    private function createQuote(): Quote
+    {
+        $quote = $this->createStub(Quote::class);
+        $quote->method('getId')->willReturn(5);
+
+        return $quote;
     }
 
     private function createOrder(int $id, int $addressId, string $method): Order
@@ -108,13 +123,5 @@ class CopyPointsToOrdersObserverTest extends TestCase
         );
 
         return $order;
-    }
-
-    private function createPoint(string $method, string $pointId): QuotePoint
-    {
-        /** @var QuotePoint $point */
-        $point = (new ObjectManager($this))->getObject(QuotePoint::class);
-
-        return $point->setMethodCode($method)->setPointId($pointId);
     }
 }

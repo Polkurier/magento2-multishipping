@@ -19,9 +19,9 @@ test configuration and doesn't affect the results.
 ## What's covered
 
 Each plugin and observer has its test, for example
-[`Plugin/CheckoutPluginTest`](../../src/Test/Unit/Plugin/CheckoutPluginTest.php) (the posted points
-reach `Polkurier\Shipping\Model\PickupPoint\PointSelectionRecorder`, and `createOrders()` requires
-a point where one is needed) and
+[`Plugin/CheckoutPluginTest`](../../src/Test/Unit/Plugin/CheckoutPluginTest.php) (each address's
+posted point is selected or cleared, `createOrders()` requires a point where one is needed, and
+checkout goes on while Polkurier can't be asked) and
 [`Observer/CopyPointsToOrdersObserverTest`](../../src/Test/Unit/Observer/CopyPointsToOrdersObserverTest.php)
 (a failing copy is logged without stopping the rest). The tests build the Magento objects with
 stubs, so they need no database and no connection to Polkurier.

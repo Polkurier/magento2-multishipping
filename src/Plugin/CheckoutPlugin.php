@@ -8,49 +8,50 @@ declare(strict_types=1);
 namespace Polkurier\Multishipping\Plugin;
 
 use Magento\Framework\App\RequestInterface;
+use Magento\Framework\Exception\InputException;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Multishipping\Model\Checkout\Type\Multishipping;
-use Polkurier\Shipping\Model\Carrier\Polkurier;
-use Polkurier\Shipping\Model\PickupPoint\PointSelectionRecorder;
+use Polkurier\Shipping\Api\PickupPointManagementInterface;
+use Polkurier\Webservice\Enum\Courier\PointRequirementEnum;
 
 /**
- * Pickup points in the multi-address checkout: stored per address with the shipping methods,
- * and required again before the orders are placed. The points come with the shipping step's post
- * (pickup_point, by address id), which is the only place Magento sets the methods from.
+ * Takes each address's pickup point along with its shipping method, and refuses to create the
+ * orders while an address whose method needs a point has none. When Polkurier can't be asked, a
+ * point sent is kept and none is asked for, so checkout goes on.
  */
 readonly class CheckoutPlugin
 {
     public function __construct(
         private RequestInterface $request,
-        private PointSelectionRecorder $pointSelectionRecorder,
+        private PickupPointManagementInterface $pickupPointManagement,
     ) {}
 
     /**
-     * @param array<int|string, string> $methods shipping method codes by quote address id
+     * @param array<int|string, mixed> $methods shipping method by quote address id
      *
      * @return null
-     * @throws LocalizedException when a method needs a point and none, or an unknown one, was chosen
+     * @throws LocalizedException
      */
     public function beforeSetShippingMethods(Multishipping $subject, $methods)
     {
-        $quote = $subject->getQuote();
+        $cartId = (int)$subject->getQuote()->getId();
         $points = (array)$this->request->getParam('pickup_point', []);
-        foreach ($quote->getAllShippingAddresses() as $address) {
+        foreach ($subject->getQuote()->getAllShippingAddresses() as $address) {
             $addressId = (int)$address->getId();
             // Magento keeps the method of an address no method was sent for, so its point stays too.
             if (!isset($methods[$addressId])) {
                 continue;
             }
             $method = (string)$methods[$addressId];
-            $code = Polkurier::extractMethodCode($method);
-            $pointId = $points[$addressId] ?? null;
-            $this->pointSelectionRecorder->select(
-                $quote,
-                $code !== null ? Polkurier::CODE : $method,
-                (string)$code,
-                \is_scalar($pointId) ? (string)$pointId : null,
-                $addressId,
-            );
+            $pointId = \is_scalar($points[$addressId] ?? null) ? \trim((string)$points[$addressId]) : '';
+            $requirement = $this->findPointRequirement($method);
+            if ($pointId !== '' && $requirement !== PointRequirementEnum::None) {
+                $this->pickupPointManagement->selectPoint($cartId, $method, $pointId, $addressId);
+            } elseif ($requirement === PointRequirementEnum::Required) {
+                throw new InputException(__('Choose a pickup point for the selected delivery method.'));
+            } else {
+                $this->pickupPointManagement->clearPoint($cartId, $addressId);
+            }
         }
 
         return null;
@@ -58,18 +59,32 @@ readonly class CheckoutPlugin
 
     /**
      * @return null
-     * @throws LocalizedException
+     * @throws InputException
      */
     public function beforeCreateOrders(Multishipping $subject)
     {
-        $quote = $subject->getQuote();
-        foreach ($quote->getAllShippingAddresses() as $address) {
-            $code = Polkurier::extractMethodCode((string)$address->getShippingMethod());
-            if ($code !== null) {
-                $this->pointSelectionRecorder->requirePoint($quote, $code, (int)$address->getId());
+        $cartId = (int)$subject->getQuote()->getId();
+        foreach ($subject->getQuote()->getAllShippingAddresses() as $address) {
+            $method = (string)$address->getShippingMethod();
+            if ($this->findPointRequirement($method) === PointRequirementEnum::Required
+                && $this->pickupPointManagement->getSelectedPoint($cartId, $method, (int)$address->getId()) === null
+            ) {
+                throw new InputException(__('Choose a pickup point for the selected delivery method.'));
             }
         }
 
         return null;
+    }
+
+    /**
+     * Whether the method delivers to a point, or null when Polkurier can't be asked.
+     */
+    private function findPointRequirement(string $method): ?PointRequirementEnum
+    {
+        try {
+            return $this->pickupPointManagement->getPointRequirement($method);
+        } catch (LocalizedException) {
+            return null;
+        }
     }
 }
