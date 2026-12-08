@@ -7,45 +7,37 @@ declare(strict_types=1);
 
 namespace Polkurier\Multishipping\ViewModel;
 
+use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Multishipping\Model\Checkout\Type\Multishipping;
-use Polkurier\Shipping\Api\QuotePointRepositoryInterface;
-use Polkurier\Shipping\Model\Carrier\CarrierCatalog;
-use Polkurier\Shipping\Model\Carrier\CarrierFeatureResolver;
-use Polkurier\Shipping\Model\Carrier\Polkurier;
-use Polkurier\Webservice\Exception\Exception as PolkurierException;
+use Polkurier\Shipping\Api\PickupPointManagementInterface;
 
 /**
  * Whether the billing step explains why cash on delivery is missing: an address's carrier collects
- * it, but the pickup point chosen for it doesn't.
+ * it, but the pickup point selected for it doesn't. Said only when Polkurier confirms it.
  */
 readonly class PointRefusedCod implements ArgumentInterface
 {
     public function __construct(
         private Multishipping $multishipping,
-        private QuotePointRepositoryInterface $quotePointRepository,
-        private CarrierCatalog $catalog,
-        private CarrierFeatureResolver $carrierFeatureResolver,
+        private PickupPointManagementInterface $pickupPointManagement,
     ) {}
 
     public function isRefused(): bool
     {
         $quote = $this->multishipping->getQuote();
         foreach ($quote->getAllShippingAddresses() as $address) {
-            $code = Polkurier::extractMethodCode((string)$address->getShippingMethod());
-            $point = $code !== null
-                ? $this->quotePointRepository->getForQuote((int)$quote->getId(), (int)$address->getId())
-                : null;
-            if ($point === null || $point->getMethodCode() !== $code || $point->getPointCod() !== false) {
-                continue;
-            }
             try {
-                $carrier = $this->catalog->getCarrier($code);
-            } catch (PolkurierException) {
+                $point = $this->pickupPointManagement->getSelectedPoint(
+                    (int)$quote->getId(),
+                    (string)$address->getShippingMethod(),
+                    (int)$address->getId(),
+                );
+                if ($point !== null && $this->pickupPointManagement->isCodRefused($point)) {
+                    return true;
+                }
+            } catch (LocalizedException) {
                 continue;
-            }
-            if ($carrier !== null && $this->carrierFeatureResolver->isCodAvailable($carrier)) {
-                return true;
             }
         }
 

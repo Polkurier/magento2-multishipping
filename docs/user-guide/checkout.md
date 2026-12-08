@@ -49,7 +49,7 @@ Cash on delivery payment methods are hidden for the whole checkout when:
 ## Review and the orders
 
 On the **Review Order** step, each address shows its method with the chosen point, for example
-"Delivery (Paczkomat InPost, pickup point WAW01A (ul. Prosta 1, 00-001 Warszawa))".
+"Delivery (Paczkomat InPost, pickup point WAW29HP (00-508 Warszawa, al. Jerozolimskie 31))".
 
 Magento then places one order per address, each with its own point:
 

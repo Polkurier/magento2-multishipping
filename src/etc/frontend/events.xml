@@ -11,7 +11,7 @@
         <observer name="polkurier_tag_multishipping_order"
                   instance="Polkurier\Multishipping\Observer\TagOrderObserver" />
         <observer name="polkurier_describe_pickup_point"
-                  instance="Polkurier\Shipping\Observer\Checkout\DescribePickupPointObserver" />
+                  instance="Polkurier\Multishipping\Observer\DescribePickupPointObserver" />
     </event>
     <event name="checkout_submit_all_after">
         <observer name="polkurier_copy_pickup_points"

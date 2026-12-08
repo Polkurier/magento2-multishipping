@@ -5,8 +5,9 @@
 -->
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <!-- The pickup point map's settings, for Polkurier_Shipping/js/model/points-map -->
+    <update handle="polkurier_points_map"/>
     <head>
-        <css src="Polkurier_Shipping::css/pickup-point.css"/>
         <css src="Polkurier_Multishipping::css/pickup-point.css"/>
     </head>
     <body>

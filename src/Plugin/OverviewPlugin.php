@@ -10,20 +10,18 @@ namespace Polkurier\Multishipping\Plugin;
 use Magento\Multishipping\Block\Checkout\Overview;
 use Magento\Quote\Model\Quote\Address;
 use Magento\Quote\Model\Quote\Address\Rate;
-use Polkurier\Shipping\Api\QuotePointRepositoryInterface;
+use Polkurier\Multishipping\Model\PointDescriptionBuilder;
+use Polkurier\Shipping\Api\PickupPointManagementInterface;
 use Polkurier\Shipping\Model\Carrier\Polkurier;
-use Polkurier\Shipping\Model\PickupPoint\PointDescriptionBuilder;
 
 /**
- * The multi-address review step prints a method as "carrier title (method title)". The module's
- * methods have no carrier title, which would leave just "(Paczkomat InPost)". So they get the same
- * Delivery heading the shipping step uses, and the pickup point chosen for the address, as the
- * order will show it. A copy of the rate is changed, never the rate itself.
+ * On the review step, each Polkurier method is titled "Delivery" when it has no title of its own,
+ * and names its address's pickup point as the order will.
  */
 readonly class OverviewPlugin
 {
     public function __construct(
-        private QuotePointRepositoryInterface $quotePointRepository,
+        private PickupPointManagementInterface $pickupPointManagement,
         private PointDescriptionBuilder $pointDescriptionBuilder,
     ) {}
 
@@ -43,14 +41,14 @@ readonly class OverviewPlugin
             $rate->setCarrierTitle((string)__('Delivery'));
         }
         $point = $address instanceof Address && $address->getQuoteId()
-            ? $this->quotePointRepository->getForQuote((int)$address->getQuoteId(), (int)$address->getId())
+            ? $this->pickupPointManagement->getSelectedPoint(
+                (int)$address->getQuoteId(),
+                (string)$rate->getCode(),
+                (int)$address->getId(),
+            )
             : null;
-        if ($point !== null && $point->getMethodCode() === (string)$rate->getMethod()) {
-            $rate->setMethodTitle($this->pointDescriptionBuilder->describe(
-                (string)$rate->getMethodTitle(),
-                $point->getPointId(),
-                $point->getPointLabel(),
-            ));
+        if ($point !== null) {
+            $rate->setMethodTitle($this->pointDescriptionBuilder->describe((string)$rate->getMethodTitle(), $point));
         }
 
         return $rate;

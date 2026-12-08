@@ -9,9 +9,9 @@ namespace Polkurier\Multishipping\Block;
 
 use Magento\Framework\View\Element\Template;
 use Magento\Framework\View\Element\Template\Context;
-use Polkurier\Shipping\Model\Carrier\CarrierLogoStorage;
+use Magento\Multishipping\Model\Checkout\Type\Multishipping;
+use Polkurier\Shipping\Api\CarrierLogoProviderInterface;
 use Polkurier\Shipping\Model\Carrier\Polkurier;
-use Polkurier\Shipping\Model\CarrierConfig\CarrierConfigProvider;
 
 /**
  * Carrier logos for the multi-address checkout's method lists, which print method titles as plain
@@ -29,27 +29,28 @@ class MethodLogos extends Template
      */
     public function __construct(
         Context $context,
-        private readonly CarrierConfigProvider $carrierConfigProvider,
-        private readonly CarrierLogoStorage $carrierLogoStorage,
+        private readonly Multishipping $multishipping,
+        private readonly CarrierLogoProviderInterface $carrierLogoProvider,
         array $data = [],
     ) {
         parent::__construct($context, $data);
     }
 
     /**
-     * @return array<string, string> logo URLs by shipping method code, e.g. "…_DPD"
+     * @return array<string, string> logo URLs by shipping method, e.g. "polkurier_DPD", for the
+     *     methods the cart's addresses are offered
      */
     public function getLogos(): array
     {
-        $store = $this->_storeManager->getStore();
+        $storeId = (int)$this->_storeManager->getStore()->getId();
         $logos = [];
-        foreach ($this->carrierConfigProvider->getActive() as $code => $config) {
-            $url = $this->carrierLogoStorage->getUrlFor($config, (int)$store->getId());
-            if ($url !== null) {
-                $logos[Polkurier::buildShippingMethod($code)] = $url;
+        foreach ($this->multishipping->getQuote()->getAllShippingAddresses() as $address) {
+            foreach ($address->getGroupedAllShippingRates()[Polkurier::CODE] ?? [] as $rate) {
+                $method = (string)$rate->getCode();
+                $logos[$method] ??= $this->carrierLogoProvider->getLogoUrl($method, $storeId);
             }
         }
 
-        return $logos;
+        return \array_filter($logos);
     }
 }

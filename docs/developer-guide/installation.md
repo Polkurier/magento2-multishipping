@@ -61,13 +61,15 @@ When the shipping step is submitted without a required point, the browser normal
 customer is sent back with **Choose a pickup point for the selected delivery method.** instead, a
 script on the page is failing; the browser console shows which.
 
-A point that couldn't be copied to its order is logged to the shipping module's error log,
-`var/log/polkurier/YYYY-MM-error.log`, with the order number and the reason.
+A point that couldn't be copied to its order is logged to Magento's `var/log/exception.log`, with
+the order number and the reason.
 
 ## Updating
 
+Update it together with the shipping module, whose public contract it builds on:
+
 ```bash
-composer update polkurier/magento2-multishipping
+composer update polkurier/magento2-shipping polkurier/magento2-multishipping
 ```
 
 ```bash
